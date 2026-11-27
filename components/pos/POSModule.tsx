@@ -39,7 +39,10 @@ import {
   Wifi,
   WifiOff,
   RefreshCw,
-  Database
+  Database,
+  UserPlus,
+  Phone,
+  Mail
 } from "lucide-react";
 import { InventoryItem, Customer, SalesRep, CompanySettings } from "@/types/dashboard";
 import { offlineSync } from "@/lib/offline-sync";
@@ -197,6 +200,122 @@ export default function POSModule({
   });
   const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [newCustomerForm, setNewCustomerForm] = useState({ name: "", rtn: "", phone: "", email: "" });
+  const [customerSearchQuery, setCustomerSearchQuery] = useState("");
+  const [highlightedCustomerIndex, setHighlightedCustomerIndex] = useState(0);
+  const [isCreatingCustomer, setIsCreatingCustomer] = useState(false);
+  const [isSavingCustomer, setIsSavingCustomer] = useState(false);
+  const [createCustomerError, setCreateCustomerError] = useState("");
+  const customerSearchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (showCustomerModal) {
+      setCustomerSearchQuery("");
+      setHighlightedCustomerIndex(0);
+      setIsCreatingCustomer(false);
+      setCreateCustomerError("");
+      setNewCustomerForm({ name: "", rtn: "", phone: "", email: "" });
+      setTimeout(() => {
+        customerSearchInputRef.current?.focus();
+      }, 50);
+    }
+  }, [showCustomerModal]);
+
+  const filteredCustomers = useMemo(() => {
+    const q = customerSearchQuery.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter((c) => {
+      const name = (c.name || "").toLowerCase();
+      const rtn = (c.rtn || "").toLowerCase();
+      const phone = (c.phone || "").toLowerCase();
+      const email = (c.email || "").toLowerCase();
+      const code = (c.macolaCode || "").toLowerCase();
+      return (
+        name.includes(q) ||
+        rtn.includes(q) ||
+        phone.includes(q) ||
+        email.includes(q) ||
+        code.includes(q)
+      );
+    });
+  }, [customers, customerSearchQuery]);
+
+  const handleCustomerSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (isCreatingCustomer) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlightedCustomerIndex((prev) =>
+        Math.min(prev + 1, filteredCustomers.length - 1)
+      );
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlightedCustomerIndex((prev) => Math.max(prev - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (
+        filteredCustomers.length > 0 &&
+        highlightedCustomerIndex >= 0 &&
+        highlightedCustomerIndex < filteredCustomers.length
+      ) {
+        const c = filteredCustomers[highlightedCustomerIndex];
+        setSelectedCustomer({ id: c.id, name: c.name, rtn: c.rtn || "" });
+        setShowCustomerModal(false);
+      } else if (customerSearchQuery.trim()) {
+        setSelectedCustomer({ name: customerSearchQuery.trim(), rtn: "" });
+        setShowCustomerModal(false);
+      }
+    } else if (e.key === "Escape") {
+      setShowCustomerModal(false);
+    }
+  };
+
+  const handleSaveNewCustomer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCustomerForm.name.trim()) {
+      setCreateCustomerError("El nombre del cliente es obligatorio");
+      return;
+    }
+    setIsSavingCustomer(true);
+    setCreateCustomerError("");
+    try {
+      const res = await fetch("/api/customers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newCustomerForm.name.trim(),
+          rtn: newCustomerForm.rtn.trim() || undefined,
+          phone: newCustomerForm.phone.trim() || undefined,
+          email: newCustomerForm.email.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "No se pudo registrar el cliente");
+      }
+      const newCust = data.data;
+      setSelectedCustomer({
+        id: newCust.id,
+        name: newCust.name,
+        rtn: newCust.rtn || newCustomerForm.rtn.trim() || "",
+      });
+      if (onRefreshData) {
+        await onRefreshData();
+      }
+      setShowCustomerModal(false);
+      setIsCreatingCustomer(false);
+    } catch (err: any) {
+      console.error("Error creating customer in POS:", err);
+      // Fallback para permitir continuar la venta en modo offline o si falló el servidor
+      setSelectedCustomer({
+        name: newCustomerForm.name.trim(),
+        rtn: newCustomerForm.rtn.trim(),
+      });
+      setShowCustomerModal(false);
+      setIsCreatingCustomer(false);
+    } finally {
+      setIsSavingCustomer(false);
+    }
+  };
 
   // Parked Orders ("En Espera")
   const [parkedTickets, setParkedTickets] = useState<ParkedTicket[]>(() => {
@@ -1190,10 +1309,13 @@ export default function POSModule({
               <button
                 type="button"
                 onClick={() => setShowCustomerModal(true)}
-                className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#1b426e] flex items-center justify-between transition cursor-pointer shadow-2xs text-left"
+                className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#1b426e] flex items-center justify-between transition cursor-pointer shadow-2xs text-left group"
+                title="Buscar o cambiar cliente"
               >
-                <div className="flex items-center gap-2 truncate">
-                  <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <div className="flex items-center gap-2.5 truncate">
+                  <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#1b426e] flex items-center justify-center shrink-0">
+                    <User className="w-4 h-4" />
+                  </div>
                   <div className="truncate">
                     <div className="font-semibold text-xs text-slate-800 truncate">
                       {selectedCustomer.name}
@@ -1207,10 +1329,21 @@ export default function POSModule({
                     )}
                   </div>
                 </div>
-                <span className="text-[10px] font-bold text-[#1b426e] bg-blue-50 px-2 py-0.5 rounded-md">
-                  Cambiar
+                <span className="text-[10px] font-bold text-[#1b426e] bg-blue-50 group-hover:bg-[#1b426e] group-hover:text-white px-2 py-1 rounded-lg transition flex items-center gap-1 shrink-0">
+                  <Search className="w-3 h-3" />
+                  Buscar
                 </span>
               </button>
+              {selectedCustomer.name !== "Consumidor Final" && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedCustomer({ name: "Consumidor Final", rtn: "" })}
+                  className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-slate-400 hover:text-rose-600 transition cursor-pointer shrink-0"
+                  title="Restablecer a Consumidor Final"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -1804,74 +1937,307 @@ export default function POSModule({
       {/* ================= 6. CUSTOMER SELECTION MODAL ================= */}
       {showCustomerModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-150">
-            <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <User className="w-4 h-4 text-blue-400" />
-                <h3 className="font-bold text-sm">Seleccionar Cliente</h3>
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[85vh]">
+            {/* Modal Header */}
+            <div className="p-4 bg-[#1b426e] text-white flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+                  <User className="w-4 h-4 text-blue-200" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm">
+                    {isCreatingCustomer ? "Nuevo Cliente" : "Seleccionar Cliente"}
+                  </h3>
+                  <p className="text-[11px] text-slate-200">
+                    {isCreatingCustomer
+                      ? "Ingresa los datos para registrar un nuevo cliente"
+                      : "Busca por nombre, RTN, teléfono o selecciona Consumidor Final"}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
-                onClick={() => setShowCustomerModal(false)}
-                className="p-1 rounded-lg hover:bg-white/20 text-white cursor-pointer"
+                onClick={() => {
+                  setShowCustomerModal(false);
+                  setIsCreatingCustomer(false);
+                }}
+                className="p-1 rounded-lg hover:bg-white/20 text-white cursor-pointer transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-4 space-y-3">
-              {/* Default Option: Consumidor Final */}
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCustomer({ name: "Consumidor Final", rtn: "" });
-                  setShowCustomerModal(false);
-                }}
-                className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between transition cursor-pointer ${
-                  selectedCustomer.name === "Consumidor Final"
-                    ? "bg-blue-50/50 border-[#1b426e] text-[#1b426e] font-bold"
-                    : "border-slate-200 hover:bg-slate-50 text-slate-800"
-                }`}
-              >
-                <div>
-                  <div className="text-xs">Consumidor Final</div>
-                  <div className="text-[10px] text-slate-400 font-normal">Sin RTN / Venta Rápida</div>
-                </div>
-                {selectedCustomer.name === "Consumidor Final" && (
-                  <CheckCircle2 className="w-4 h-4 text-[#1b426e]" />
+            {/* Modal Body */}
+            {isCreatingCustomer ? (
+              <form onSubmit={handleSaveNewCustomer} className="p-4 space-y-3.5 overflow-y-auto">
+                {createCustomerError && (
+                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
+                    <span>{createCustomerError}</span>
+                  </div>
                 )}
-              </button>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Nombre o Razón Social <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    autoFocus
+                    placeholder="Ej. Distribuidora San José / Carlos Díaz"
+                    value={newCustomerForm.name}
+                    onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, name: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    RTN / Identificación
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ej. 08011990123456"
+                    value={newCustomerForm.rtn}
+                    onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, rtn: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono text-slate-800 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Teléfono
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="Ej. 9988-7766"
+                      value={newCustomerForm.phone}
+                      onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, phone: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Correo Electrónico
+                    </label>
+                    <input
+                      type="email"
+                      placeholder="cliente@ejemplo.com"
+                      value={newCustomerForm.email}
+                      onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, email: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15"
+                    />
+                  </div>
+                </div>
 
-              {/* Existing customers list */}
-              <div className="text-[11px] font-semibold text-slate-500 pt-1">
-                Clientes Registrados:
-              </div>
-              <div className="max-h-56 overflow-y-auto space-y-1 pr-1">
-                {customers.map((c) => (
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                   <button
-                    key={c.id}
+                    type="button"
+                    onClick={() => setIsCreatingCustomer(false)}
+                    className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                  >
+                    Volver a la lista
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingCustomer}
+                    className="px-4 py-2 rounded-xl bg-[#1b426e] text-white text-xs font-bold hover:bg-[#153457] transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                  >
+                    {isSavingCustomer ? "Guardando..." : "Guardar y Seleccionar"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="p-4 space-y-3 flex-1 flex flex-col min-h-0">
+                {/* Campo Buscador */}
+                <div className="relative shrink-0">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <input
+                    ref={customerSearchInputRef}
+                    type="text"
+                    role="searchbox"
+                    aria-label="Buscar cliente"
+                    value={customerSearchQuery}
+                    onChange={(e) => {
+                      setCustomerSearchQuery(e.target.value);
+                      setHighlightedCustomerIndex(0);
+                    }}
+                    onKeyDown={handleCustomerSearchKeyDown}
+                    placeholder="Buscar cliente por nombre, RTN, teléfono o correo..."
+                    className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15 shadow-2xs"
+                  />
+                  {customerSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomerSearchQuery("");
+                        customerSearchInputRef.current?.focus();
+                      }}
+                      className="absolute right-2.5 top-2 p-0.5 rounded-md hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      title="Limpiar búsqueda"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Top Actions: Consumidor Final & Nuevo Cliente */}
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
                     type="button"
                     onClick={() => {
-                      setSelectedCustomer({ id: c.id, name: c.name, rtn: c.rtn || "" });
+                      setSelectedCustomer({ name: "Consumidor Final", rtn: "" });
                       setShowCustomerModal(false);
                     }}
-                    className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between transition cursor-pointer ${
-                      selectedCustomer.id === c.id
-                        ? "bg-blue-50/50 border-[#1b426e] text-[#1b426e] font-bold"
+                    className={`flex-1 p-2 rounded-xl border text-left flex items-center justify-between transition cursor-pointer ${
+                      selectedCustomer.name === "Consumidor Final"
+                        ? "bg-blue-50/70 border-[#1b426e] text-[#1b426e] font-bold"
                         : "border-slate-200 hover:bg-slate-50 text-slate-800"
                     }`}
                   >
-                    <div className="truncate pr-2">
-                      <div className="text-xs truncate">{c.name}</div>
-                      {c.rtn && <div className="text-[10px] text-slate-400 font-mono">RTN: {c.rtn}</div>}
+                    <div className="flex items-center gap-2">
+                      <User className="w-3.5 h-3.5 text-slate-400" />
+                      <div>
+                        <div className="text-xs">Consumidor Final</div>
+                        <div className="text-[10px] text-slate-400 font-normal">Sin RTN / Venta Rápida</div>
+                      </div>
                     </div>
-                    {selectedCustomer.id === c.id && (
-                      <CheckCircle2 className="w-4 h-4 text-[#1b426e] shrink-0" />
+                    {selectedCustomer.name === "Consumidor Final" && (
+                      <CheckCircle2 className="w-4 h-4 text-[#1b426e]" />
                     )}
                   </button>
-                ))}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewCustomerForm({
+                        name: customerSearchQuery.trim(),
+                        rtn: "",
+                        phone: "",
+                        email: "",
+                      });
+                      setIsCreatingCustomer(true);
+                    }}
+                    className="px-3 py-2 rounded-xl border border-dashed border-[#1b426e]/40 hover:border-[#1b426e] bg-blue-50/30 hover:bg-blue-50 text-[#1b426e] text-xs font-bold flex items-center gap-1.5 transition cursor-pointer self-stretch"
+                    title="Crear un nuevo cliente"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>Nuevo</span>
+                  </button>
+                </div>
+
+                {/* Encabezado de Resultados */}
+                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 pt-1 shrink-0">
+                  <span>
+                    {customerSearchQuery.trim() ? "Resultados de búsqueda:" : "Clientes Registrados:"}
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400">
+                    {filteredCustomers.length} {filteredCustomers.length === 1 ? "cliente" : "clientes"}
+                  </span>
+                </div>
+
+                {/* Lista de Clientes con Scroll */}
+                <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-[160px] max-h-[300px]">
+                  {filteredCustomers.length > 0 ? (
+                    filteredCustomers.map((c, idx) => {
+                      const isSelected = selectedCustomer.id === c.id;
+                      const isHighlighted = idx === highlightedCustomerIndex;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedCustomer({ id: c.id, name: c.name, rtn: c.rtn || "" });
+                            setShowCustomerModal(false);
+                          }}
+                          onMouseEnter={() => setHighlightedCustomerIndex(idx)}
+                          className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between transition cursor-pointer ${
+                            isSelected
+                              ? "bg-blue-50/80 border-[#1b426e] text-[#1b426e] font-bold shadow-2xs"
+                              : isHighlighted
+                              ? "bg-slate-50 border-slate-300 text-slate-900"
+                              : "border-slate-200 hover:bg-slate-50 text-slate-800"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                            <div
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-xs font-bold ${
+                                isSelected ? "bg-[#1b426e] text-white" : "bg-slate-100 text-slate-600"
+                              }`}
+                            >
+                              {c.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div className="truncate">
+                              <div className="text-xs truncate font-semibold text-slate-800">
+                                {c.name}
+                              </div>
+                              <div className="flex items-center gap-2 text-[10px] text-slate-400 font-normal">
+                                {c.rtn ? (
+                                  <span className="font-mono text-slate-600 font-semibold">
+                                    RTN: {c.rtn}
+                                  </span>
+                                ) : (
+                                  <span>Sin RTN</span>
+                                )}
+                                {c.phone && <span>• Tel: {c.phone}</span>}
+                                {c.email && <span className="truncate">• {c.email}</span>}
+                              </div>
+                            </div>
+                          </div>
+                          {isSelected && (
+                            <CheckCircle2 className="w-4 h-4 text-[#1b426e] shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <div className="text-center py-6 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                      <p className="text-xs text-slate-500 mb-2">
+                        No se encontraron clientes que coincidan con{" "}
+                        <span className="font-semibold text-slate-800">"{customerSearchQuery}"</span>
+                      </p>
+                      {customerSearchQuery.trim() && (
+                        <div className="flex flex-col gap-2 max-w-xs mx-auto">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedCustomer({
+                                name: customerSearchQuery.trim(),
+                                rtn: "",
+                              });
+                              setShowCustomerModal(false);
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-blue-50 text-[#1b426e] hover:bg-blue-100 text-xs font-bold transition cursor-pointer"
+                          >
+                            Usar "{customerSearchQuery.trim()}" como cliente ocasional
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewCustomerForm({
+                                name: customerSearchQuery.trim(),
+                                rtn: "",
+                                phone: "",
+                                email: "",
+                              });
+                              setIsCreatingCustomer(true);
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 text-xs font-semibold transition cursor-pointer"
+                          >
+                            Registrar como nuevo cliente
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Footer keyboard hint */}
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 shrink-0">
+                  <span>Navega con ↑ ↓ y selecciona con Enter</span>
+                  <span>ESC para cerrar</span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       )}
