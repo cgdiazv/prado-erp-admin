@@ -912,7 +912,7 @@ export default function AdminDashboard() {
     preferidofacturaCondiciones: string;
     metodoEntregaPreferido: string;
     envio: boolean;
-    numerosTransaccionesPersonalizados: boolean;
+    numerosTransaccionesPersonalizados?: boolean;
     fechaServicio: boolean;
     descuento: boolean;
     deposito: boolean;
@@ -928,10 +928,10 @@ export default function AdminDashboard() {
     facturacionProgresiva: boolean;
     mensajePredeterminado: string;
     recordatoriosConfig: string;
-    solicitarSolicitudTrabajo: boolean;
-    solicitarResenas: boolean;
-    solicitarReferencia: boolean;
-    frecuenciaEncuesta: string;
+    solicitarSolicitudTrabajo?: boolean;
+    solicitarResenas?: boolean;
+    solicitarReferencia?: boolean;
+    frecuenciaEncuesta?: string;
     entregaEnLineaOpciones: string;
     mostrarTablaAntiguedad: boolean;
     // Impuesto Sobre Ventas (ISV SAR)
@@ -1004,6 +1004,7 @@ export default function AdminDashboard() {
 
     // Órdenes de compra
     usarOrdenesCompra: true,
+    metodoRecepcionInventario: "Órdenes de compra y recepción",
 
     // Mensajes
     mensajeOrdenesCompra: "Mensaje de correo electrónico predeterminado que se envía con las órdenes de compra",
@@ -8149,7 +8150,7 @@ ${accountRowsHtml(equity)}
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                   <div>
-                                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Preferidofactura condiciones</label>
+                                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Condiciones de pago preferidas</label>
                                     <select
                                       value={salesSettings.preferidofacturaCondiciones}
                                       onChange={(e) => setSalesSettings((prev) => ({ ...prev, preferidofacturaCondiciones: e.target.value }))}
@@ -8190,15 +8191,6 @@ ${accountRowsHtml(equity)}
                                 <div className="pt-2 border-t border-slate-100 space-y-2">
                                   <span className="font-bold text-slate-800 block text-[11px]">Campos personalizados</span>
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    <label className="flex items-center gap-2 cursor-pointer select-none">
-                                      <input
-                                        type="checkbox"
-                                        checked={salesSettings.numerosTransaccionesPersonalizados}
-                                        onChange={(e) => setSalesSettings((prev) => ({ ...prev, numerosTransaccionesPersonalizados: e.target.checked }))}
-                                        className="rounded border-slate-300 text-[#1b426e] focus:ring-[#1b426e] cursor-pointer"
-                                      />
-                                      <span>Números de transacciones personalizados</span>
-                                    </label>
                                     <label className="flex items-center gap-2 cursor-pointer select-none">
                                       <input
                                         type="checkbox"
@@ -8266,7 +8258,7 @@ ${accountRowsHtml(equity)}
                                 </div>
                                 <div className="flex-1 space-y-2">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-slate-700">Preferidofactura condiciones</span>
+                                    <span className="text-slate-700">Condiciones de pago preferidas</span>
                                     <span className="text-slate-600 font-medium">{salesSettings.preferidofacturaCondiciones}</span>
                                   </div>
                                   <div className="flex items-center justify-between">
@@ -8279,10 +8271,6 @@ ${accountRowsHtml(equity)}
                                   </div>
                                   <div className="pt-2 font-semibold text-slate-800 text-[11px]">
                                     Campos personalizados
-                                  </div>
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-slate-700">Números de transacciones personalizados</span>
-                                    <span className="text-slate-600 font-medium">{salesSettings.numerosTransaccionesPersonalizados ? "Activado" : "Desactivado"}</span>
                                   </div>
                                   <div className="flex items-center justify-between">
                                     <span className="text-slate-700">Fecha del servicio</span>
@@ -8503,31 +8491,18 @@ ${accountRowsHtml(equity)}
                                   </label>
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-                                  <div>
-                                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Método de valoración del inventario</label>
-                                    <select
-                                      value={salesSettings.metodoValoracionInventario}
-                                      onChange={(e) => setSalesSettings((prev) => ({ ...prev, metodoValoracionInventario: e.target.value }))}
-                                      className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-800 focus:border-[#1b426e] focus:outline-none"
-                                    >
-                                      <option value="Seleccionar método">Seleccionar método</option>
-                                      <option value="FIFO (PEPS - Primero en entrar, primero en salir)">FIFO (PEPS)</option>
-                                      <option value="Costo promedio ponderado">Costo promedio ponderado</option>
-                                      <option value="LIFO (UEPS)">LIFO (UEPS)</option>
-                                    </select>
-                                  </div>
-                                  <div>
-                                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Método de recepción del inventario</label>
-                                    <select
-                                      value={salesSettings.metodoRecepcionInventario}
-                                      onChange={(e) => setSalesSettings((prev) => ({ ...prev, metodoRecepcionInventario: e.target.value }))}
-                                      className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-800 focus:border-[#1b426e] focus:outline-none"
-                                    >
-                                      <option value="Facturas de proveedores y gastos">Facturas de proveedores y gastos</option>
-                                      <option value="Órdenes de compra y recepción">Órdenes de compra y recepción</option>
-                                    </select>
-                                  </div>
+                                <div className="pt-2 border-t border-slate-100 max-w-sm">
+                                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Método de valoración del inventario</label>
+                                  <select
+                                    value={salesSettings.metodoValoracionInventario}
+                                    onChange={(e) => setSalesSettings((prev) => ({ ...prev, metodoValoracionInventario: e.target.value }))}
+                                    className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-800 focus:border-[#1b426e] focus:outline-none"
+                                  >
+                                    <option value="Seleccionar método">Seleccionar método</option>
+                                    <option value="FIFO (PEPS - Primero en entrar, primero en salir)">FIFO (PEPS)</option>
+                                    <option value="Costo promedio ponderado">Costo promedio ponderado</option>
+                                    <option value="LIFO (UEPS)">LIFO (UEPS)</option>
+                                  </select>
                                 </div>
 
                                 <div className="pt-2 border-t border-slate-100">
@@ -8592,10 +8567,6 @@ ${accountRowsHtml(equity)}
                                   <div className="flex items-center justify-between pt-2">
                                     <span className="text-slate-700">Método de valoración del inventario</span>
                                     <span className="text-slate-600 font-medium">{salesSettings.metodoValoracionInventario}</span>
-                                  </div>
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-slate-700">Método de recepción del inventario</span>
-                                    <span className="text-slate-600 font-medium">{salesSettings.metodoRecepcionInventario}</span>
                                   </div>
                                   <div className="flex items-center justify-between">
                                     <span className="text-slate-700">Reconocimiento de ingresos</span>
@@ -8817,120 +8788,7 @@ ${accountRowsHtml(equity)}
                             )}
                           </div>
 
-                          {/* 6. Encuesta posterior a la factura/comentarios */}
-                          <div className="p-5 hover:bg-slate-50/60 transition group">
-                            {editingSalesSection === "encuestaComentarios" ? (
-                              <div className="space-y-4 animate-in fade-in duration-150">
-                                <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-                                  <span className="font-bold text-slate-900 text-sm">Editar encuesta y comentarios</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingSalesSection(null)}
-                                    className="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer"
-                                  >
-                                    ✕
-                                  </button>
-                                </div>
-                                <div className="space-y-2.5">
-                                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                                    <input
-                                      type="checkbox"
-                                      checked={salesSettings.solicitarSolicitudTrabajo}
-                                      onChange={(e) => setSalesSettings((prev) => ({ ...prev, solicitarSolicitudTrabajo: e.target.checked }))}
-                                      className="rounded border-slate-300 text-[#1b426e] focus:ring-[#1b426e] cursor-pointer"
-                                    />
-                                    <span className="text-slate-800">Solicitar una solicitud de trabajo</span>
-                                  </label>
-                                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                                    <input
-                                      type="checkbox"
-                                      checked={salesSettings.solicitarResenas}
-                                      onChange={(e) => setSalesSettings((prev) => ({ ...prev, solicitarResenas: e.target.checked }))}
-                                      className="rounded border-slate-300 text-[#1b426e] focus:ring-[#1b426e] cursor-pointer"
-                                    />
-                                    <span className="text-slate-800">Solicitar reseñas, comentarios o testimonios</span>
-                                  </label>
-                                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                                    <input
-                                      type="checkbox"
-                                      checked={salesSettings.solicitarReferencia}
-                                      onChange={(e) => setSalesSettings((prev) => ({ ...prev, solicitarReferencia: e.target.checked }))}
-                                      className="rounded border-slate-300 text-[#1b426e] focus:ring-[#1b426e] cursor-pointer"
-                                    />
-                                    <span className="text-slate-800">Solicitar una referencia</span>
-                                  </label>
-                                </div>
-                                <div className="pt-2 border-t border-slate-100 max-w-xs">
-                                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Frecuencia</label>
-                                  <select
-                                    value={salesSettings.frecuenciaEncuesta}
-                                    onChange={(e) => setSalesSettings((prev) => ({ ...prev, frecuenciaEncuesta: e.target.value }))}
-                                    className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-800 focus:border-[#1b426e] focus:outline-none"
-                                  >
-                                    <option value="30 días">30 días</option>
-                                    <option value="60 días">60 días</option>
-                                    <option value="90 días">90 días</option>
-                                    <option value="180 días">180 días</option>
-                                  </select>
-                                </div>
-                                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingSalesSection(null)}
-                                    className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold cursor-pointer"
-                                  >
-                                    Cancelar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setEditingSalesSection(null);
-                                      setSalesSavedNotification(true);
-                                      setTimeout(() => setSalesSavedNotification(false), 3000);
-                                    }}
-                                    className="px-4 py-1.5 rounded-lg bg-[#1b426e] hover:bg-[#143355] text-white font-semibold cursor-pointer shadow-xs"
-                                  >
-                                    Guardar
-                                  </button>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                                <div className="w-56 sm:w-64 font-semibold text-slate-800 shrink-0">
-                                  Encuesta posterior a la factura/comentarios
-                                </div>
-                                <div className="flex-1 space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-slate-700">Solicitar una solicitud de trabajo</span>
-                                    <span className="text-slate-600 font-medium">{salesSettings.solicitarSolicitudTrabajo ? "Activado" : "Desactivado"}</span>
-                                  </div>
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-slate-700">Solicitar reseñas, comentarios o testimonios</span>
-                                    <span className="text-slate-600 font-medium">{salesSettings.solicitarResenas ? "Activado" : "Desactivado"}</span>
-                                  </div>
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-slate-700">Solicitar una referencia</span>
-                                    <span className="text-slate-600 font-medium">{salesSettings.solicitarReferencia ? "Activado" : "Desactivado"}</span>
-                                  </div>
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-slate-700">Frecuencia</span>
-                                    <span className="text-slate-600 font-medium">{salesSettings.frecuenciaEncuesta}</span>
-                                  </div>
-                                </div>
-                                <div className="shrink-0 pt-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingSalesSection("encuestaComentarios")}
-                                    className="text-xs font-semibold text-[#1b426e] hover:underline cursor-pointer"
-                                  >
-                                    Editar
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* 7. Entrega en línea */}
+                          {/* 6. Entrega en línea */}
                           <div className="p-5 hover:bg-slate-50/60 transition group">
                             {editingSalesSection === "entregaEnLinea" ? (
                               <div className="space-y-4 animate-in fade-in duration-150">
@@ -8998,7 +8856,7 @@ ${accountRowsHtml(equity)}
                             )}
                           </div>
 
-                          {/* 8. Resúmenes */}
+                          {/* 7. Resúmenes */}
                           <div className="p-5 hover:bg-slate-50/60 transition group">
                             {editingSalesSection === "resumenes" ? (
                               <div className="space-y-4 animate-in fade-in duration-150">
@@ -9254,8 +9112,25 @@ ${accountRowsHtml(equity)}
                                     onChange={(e) => setExpenseSettings((prev) => ({ ...prev, usarOrdenesCompra: e.target.checked }))}
                                     className="rounded border-slate-300 text-[#1b426e] focus:ring-[#1b426e] cursor-pointer"
                                   />
-                                  <span className="text-slate-800">Usar órdenes de compra</span>
+                                  <span className="text-slate-800 font-medium">Usar órdenes de compra</span>
                                 </label>
+
+                                <div className="pt-2 border-t border-slate-100 max-w-sm">
+                                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                                    Método de recepción del inventario
+                                  </label>
+                                  <select
+                                    value={expenseSettings.metodoRecepcionInventario}
+                                    onChange={(e) => setExpenseSettings((prev) => ({ ...prev, metodoRecepcionInventario: e.target.value }))}
+                                    className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-800 focus:border-[#1b426e] focus:outline-none"
+                                  >
+                                    <option value="Órdenes de compra y recepción">Órdenes de compra y recepción</option>
+                                    <option value="Facturas de proveedores y gastos">Facturas de proveedores y gastos</option>
+                                  </select>
+                                  <p className="text-[10px] text-slate-400 mt-1">
+                                    Define si las existencias ingresan a bodega mediante recepción de O.C. o directo al registrar la factura de compra.
+                                  </p>
+                                </div>
                                 <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                                   <button
                                     type="button"
@@ -9282,11 +9157,19 @@ ${accountRowsHtml(equity)}
                                 <div className="w-56 sm:w-64 font-semibold text-slate-800 shrink-0">
                                   Órdenes de compra
                                 </div>
-                                <div className="flex-1 flex items-center justify-between">
-                                  <span className="text-slate-700">Usar órdenes de compra</span>
-                                  <span className="text-slate-600 font-medium">
-                                    {expenseSettings.usarOrdenesCompra ? "Activado" : "Desactivado"}
-                                  </span>
+                                <div className="flex-1 space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-slate-700">Usar órdenes de compra</span>
+                                    <span className="text-slate-600 font-medium">
+                                      {expenseSettings.usarOrdenesCompra ? "Activado" : "Desactivado"}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-slate-700">Método de recepción del inventario</span>
+                                    <span className="text-slate-600 font-medium">
+                                      {expenseSettings.metodoRecepcionInventario}
+                                    </span>
+                                  </div>
                                 </div>
                                 <div className="shrink-0 pt-0.5">
                                   <button

@@ -937,75 +937,79 @@ export default function SalesOrdersModule({
         ) : (
           <>
             {/* Card 1: Total Pedidos */}
-            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Total Pedidos Activos
-                </span>
-                <h3 className="text-xl font-black text-slate-900 mt-1">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden transition-all hover:shadow-md">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500">Total Activos</span>
+                <div className="w-8 h-8 rounded-xl bg-orange-50 text-[#1b426e] flex items-center justify-center">
+                  <ShoppingBag className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                   {effectiveCurrencySymbol}{metrics.montoTotal.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </h3>
-                <span className="text-xs text-slate-500 mt-0.5 block">
-                  {metrics.totalCount} pedidos registrados
                 </span>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#1b426e]">
-                <ShoppingBag className="w-6 h-6" />
-              </div>
+              <p className="text-[11px] text-slate-400 mt-1">
+                {metrics.totalCount} registrados
+              </p>
+              <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#1b426e]" />
             </div>
 
             {/* Card 2: En Preparación Almacén */}
-            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  En Almacén / Surtido
-                </span>
-                <h3 className="text-xl font-black text-amber-600 mt-1">
-                  {metrics.enBodega} pedidos
-                </h3>
-                <span className="text-xs text-slate-500 mt-0.5 block">
-                  Preparando empaque en bodega
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden transition-all hover:shadow-md">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-amber-700">En Almacén / Surtido</span>
+                <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <Boxes className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-2xl sm:text-3xl font-black text-amber-600 tracking-tight">
+                  {metrics.enBodega}
                 </span>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600">
-                <Boxes className="w-6 h-6" />
-              </div>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Preparando empaque en bodega
+              </p>
+              <div className="absolute bottom-0 left-0 right-0 h-1 bg-amber-500" />
             </div>
 
             {/* Card 3: Despachados Listos para Facturar */}
-            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Despachados sin Facturar
-                </span>
-                <h3 className="text-xl font-black text-indigo-600 mt-1">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden transition-all hover:shadow-md">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-indigo-700">Despachados sin Facturar</span>
+                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <Truck className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-2xl sm:text-3xl font-black text-indigo-600 tracking-tight">
                   {effectiveCurrencySymbol}{metrics.montoDespachadoSinFacturar.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </h3>
-                <span className="text-xs text-slate-500 mt-0.5 block">
-                  {metrics.despachados} con remisión entregada
                 </span>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
-                <Truck className="w-6 h-6" />
-              </div>
+              <p className="text-[11px] text-slate-400 mt-1">
+                {metrics.despachados} con remisión entregada
+              </p>
+              <div className="absolute bottom-0 left-0 right-0 h-1 bg-indigo-500" />
             </div>
 
             {/* Card 4: Facturados */}
-            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Facturados y Cerrados
-                </span>
-                <h3 className="text-xl font-black text-emerald-600 mt-1">
-                  {metrics.facturados} pedidos
-                </h3>
-                <span className="text-xs text-slate-500 mt-0.5 block">
-                  Con Factura SAR emitida
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden transition-all hover:shadow-md">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-emerald-700">Facturados y Cerrados</span>
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <FileCheck className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight">
+                  {metrics.facturados}
                 </span>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
-                <FileCheck className="w-6 h-6" />
-              </div>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Con Factura SAR emitida
+              </p>
+              <div className="absolute bottom-0 left-0 right-0 h-1 bg-emerald-500" />
             </div>
           </>
         )}

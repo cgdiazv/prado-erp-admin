@@ -2706,8 +2706,13 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                               <tr>
                                 <th className="p-3 w-8 text-center">#</th>
                                 {salesSettings?.fechaServicio && <th className="p-3 w-32">Fecha servicio</th>}
-                                {salesSettings?.mostrarColumnaProductoServicio !== false && <th className="p-3 min-w-[200px]">SKU / CÓDIGO</th>}
-                                {salesSettings?.mostrarColumnaSku && salesSettings?.mostrarColumnaProductoServicio === false && <th className="p-3 w-28">SKU</th>}
+                                {salesSettings?.mostrarColumnaProductoServicio !== false ? (
+                                  <th className="p-3 min-w-[200px]">
+                                    {salesSettings?.mostrarColumnaSku ? "SKU / CÓDIGO" : "PRODUCTO / SERVICIO"}
+                                  </th>
+                                ) : salesSettings?.mostrarColumnaSku ? (
+                                  <th className="p-3 min-w-[180px]">SKU</th>
+                                ) : null}
                                 <th className="p-3 min-w-[200px]">Descripción</th>
                                 <th className="p-3 w-20 text-right">Cant.</th>
                                 <th className="p-3 min-w-[140px] text-right">Precio</th>
@@ -2733,14 +2738,14 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                                       />
                                     </td>
                                   )}
-                                  {salesSettings?.mostrarColumnaProductoServicio !== false && (
+                                  {(salesSettings?.mostrarColumnaProductoServicio !== false || salesSettings?.mostrarColumnaSku) && (
                                     <td className="p-3">
                                       <div className="relative" data-sku-container="true">
                                       <div className="relative flex items-center">
                                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 pointer-events-none" />
                                         <input
                                           type="text"
-                                          placeholder="Buscar SKU o nombre..."
+                                          placeholder={salesSettings?.mostrarColumnaProductoServicio === false ? "Buscar o ingresar SKU..." : "Buscar SKU o nombre..."}
                                           value={line.sku || ""}
                                           onChange={(e) => {
                                             updateInvoiceLine(line.id, "sku", e.target.value);
@@ -2859,11 +2864,6 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                                         </div>
                                       )}
                                       </div>
-                                    </td>
-                                  )}
-                                  {salesSettings?.mostrarColumnaSku && salesSettings?.mostrarColumnaProductoServicio === false && (
-                                    <td className="p-3 font-mono text-[11px] text-[#1b426e] font-semibold">
-                                      {line.sku || "—"}
                                     </td>
                                   )}
                                   <td className="p-3">
