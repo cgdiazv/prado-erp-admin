@@ -2077,48 +2077,70 @@ export default function QuotesModule({
 
                               {/* Precio Unitario */}
                               <td className="px-2 py-2 text-right">
-                                <input
-                                  type="number"
-                                  min="0"
-                                  step="0.01"
-                                  value={line.rate}
-                                  onChange={(e) => handleLineChange(idx, "rate", e.target.value)}
-                                  className="w-20 px-1.5 py-1 text-xs rounded-lg border border-slate-200 text-right font-mono focus:border-[#1b426e]"
-                                />
                                 {(() => {
                                   const prod = inventory.find((p) => p.sku && p.sku.toLowerCase() === (line.sku || "").toLowerCase());
-                                  if (!prod || (!prod.price2 && !prod.price3)) return null;
-                                  return (
-                                    <div className="flex items-center justify-end gap-1 mt-1 text-[9px]">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleLineChange(idx, "rate", prod.price)}
-                                        className="px-1 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
-                                        title={`P1 General: ${formCurrencySymbol} ${prod.price}`}
+                                  if (prod) {
+                                    const p1 = Number(prod.price || 0);
+                                    const p2 = prod.price2 != null && prod.price2 > 0 ? Number(prod.price2) : null;
+                                    const p3 = prod.price3 != null && prod.price3 > 0 ? Number(prod.price3) : null;
+                                    const currentRate = Number(line.rate || 0);
+
+                                    let selectedVal = "custom";
+                                    if (currentRate === p1) selectedVal = "P1";
+                                    else if (p2 !== null && currentRate === p2) selectedVal = "P2";
+                                    else if (p3 !== null && currentRate === p3) selectedVal = "P3";
+
+                                    return (
+                                      <select
+                                        value={selectedVal}
+                                        onChange={(e) => {
+                                          const val = e.target.value;
+                                          if (val === "P1") handleLineChange(idx, "rate", p1);
+                                          else if (val === "P2" && p2 !== null) handleLineChange(idx, "rate", p2);
+                                          else if (val === "P3" && p3 !== null) handleLineChange(idx, "rate", p3);
+                                        }}
+                                        className="w-full min-w-[130px] max-w-[160px] px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-[#1b426e] cursor-pointer shadow-2xs"
                                       >
-                                        P1
-                                      </button>
-                                      {prod.price2 && prod.price2 > 0 ? (
-                                        <button
-                                          type="button"
-                                          onClick={() => handleLineChange(idx, "rate", prod.price2)}
-                                          className="px-1 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold cursor-pointer"
-                                          title={`P2 Mayorista: ${formCurrencySymbol} ${prod.price2}`}
-                                        >
-                                          P2
-                                        </button>
-                                      ) : null}
-                                      {prod.price3 && prod.price3 > 0 ? (
-                                        <button
-                                          type="button"
-                                          onClick={() => handleLineChange(idx, "rate", prod.price3)}
-                                          className="px-1 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold cursor-pointer"
-                                          title={`P3 Especial: ${formCurrencySymbol} ${prod.price3}`}
-                                        >
-                                          P3
-                                        </button>
-                                      ) : null}
-                                    </div>
+                                        <option value="P1">
+                                          P1: {formCurrencySymbol} {p1.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                        </option>
+                                        {p2 !== null ? (
+                                          <option value="P2">
+                                            P2: {formCurrencySymbol} {p2.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                          </option>
+                                        ) : (
+                                          <option value="P2" disabled>
+                                            P2 (No asignado)
+                                          </option>
+                                        )}
+                                        {p3 !== null ? (
+                                          <option value="P3">
+                                            P3: {formCurrencySymbol} {p3.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                          </option>
+                                        ) : (
+                                          <option value="P3" disabled>
+                                            P3 (No asignado)
+                                          </option>
+                                        )}
+                                        {selectedVal === "custom" && (
+                                          <option value="custom">
+                                            Personalizado: {formCurrencySymbol} {currentRate.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                          </option>
+                                        )}
+                                      </select>
+                                    );
+                                  }
+
+                                  return (
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      value={line.rate}
+                                      onChange={(e) => handleLineChange(idx, "rate", e.target.value)}
+                                      className="w-20 px-1.5 py-1 text-xs rounded-lg border border-slate-200 text-right font-mono focus:border-[#1b426e]"
+                                      placeholder="0.00"
+                                    />
                                   );
                                 })()}
                               </td>

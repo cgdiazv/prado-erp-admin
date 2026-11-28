@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Printer, Download, CreditCard, Clock, BookOpen, Pencil, DollarSign, X, ExternalLink, RefreshCw, Eye, ChevronLeft, Search, Check, ChevronsUpDown, Building2, User } from "lucide-react";
+import { Printer, Download, CreditCard, Clock, BookOpen, Pencil, DollarSign, X, ExternalLink, RefreshCw, Eye, ChevronLeft, Search, Check, ChevronsUpDown, Building2, User, UserPlus } from "lucide-react";
 import { TableRowsSkeleton } from "@/components/Skeleton";
 import {
   Customer,
@@ -443,6 +443,75 @@ export function InvoicesModule({
   const [isCustomerDropdownOpen, setIsCustomerDropdownOpen] = useState(false);
   const [highlightedCustomerIndex, setHighlightedCustomerIndex] = useState(-1);
   const customerDropdownRef = useRef<HTMLDivElement>(null);
+
+  // New Customer Modal inside Invoice Editor
+  const [showCreateCustomerModal, setShowCreateCustomerModal] = useState(false);
+  const [isSavingCustomer, setIsSavingCustomer] = useState(false);
+  const [createCustomerError, setCreateCustomerError] = useState("");
+  const [newCustomerForm, setNewCustomerForm] = useState({
+    name: "",
+    rtn: "",
+    email: "",
+    phone: "",
+    address: "",
+    currency: "HNL",
+  });
+
+  const handleCreateCustomerFromInvoice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCustomerForm.name.trim()) {
+      setCreateCustomerError("El nombre o razón social es obligatorio");
+      return;
+    }
+    setIsSavingCustomer(true);
+    setCreateCustomerError("");
+    try {
+      const res = await fetch("/api/customers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newCustomerForm.name.trim(),
+          rtn: newCustomerForm.rtn.trim() || undefined,
+          email: newCustomerForm.email.trim() || undefined,
+          phone: newCustomerForm.phone.trim() || undefined,
+          address: newCustomerForm.address.trim() || undefined,
+          currency: newCustomerForm.currency || "HNL",
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error || "Error al registrar el cliente");
+      }
+
+      const created = json.data;
+
+      // Automatically assign the newly created customer
+      setInvoiceForm((prev) => ({
+        ...prev,
+        customerId: created.id,
+        customerName: created.name,
+        customerRtn: created.rtn || newCustomerForm.rtn.trim() || "",
+        customerEmail: created.email || newCustomerForm.email.trim() || "",
+        customerAddress: created.address || newCustomerForm.address.trim() || "",
+        deliveredTo: (!prev.deliveredTo || prev.deliveredTo === prev.customerName) ? created.name : prev.deliveredTo,
+        deliveryAddress: (!prev.deliveryAddress || prev.deliveryAddress === prev.customerAddress) ? (created.address || "") : prev.deliveryAddress,
+      }));
+
+      setCustomerSearchInput(created.name);
+      setIsCustomerDropdownOpen(false);
+      setShowCreateCustomerModal(false);
+
+      if (onRefreshInvoices) {
+        onRefreshInvoices();
+      }
+    } catch (err: any) {
+      console.error("Error creating customer from invoice editor:", err);
+      setCreateCustomerError(err.message || "Error al conectar con el servidor");
+    } finally {
+      setIsSavingCustomer(false);
+    }
+  };
 
   // Sync search input with invoiceForm.customerName
   useEffect(() => {
@@ -2247,21 +2316,14 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                           </button>
                         </div>
 
-                        {/* Balance & Logo */}
-                        <div className="text-right space-y-2">
+                        {/* Balance */}
+                        <div className="text-right">
                           <div className="text-xs font-semibold text-slate-500">
                             Saldo pendiente:{" "}
                             <span className={`font-bold text-sm ${invoiceForm.status === "Cobrada" ? "text-emerald-600" : "text-slate-900"}`}>
                               {invoiceCurrencySymbol} {(invoiceForm.status === "Cobrada" ? 0 : invoiceTotal).toLocaleString("es-HN", { minimumFractionDigits: 2 })}
                             </span>
                           </div>
-                          {companyLogo ? (
-                            <img src={companyLogo} alt="Logo" className="h-12 object-contain ml-auto" />
-                          ) : (
-                            <div className="h-12 w-32 border-2 border-dashed border-slate-200 rounded-xl flex items-center justify-center text-[10px] text-slate-400 ml-auto">
-                              Logo empresa
-                            </div>
-                          )}
                         </div>
                       </div>
 
@@ -2273,16 +2335,24 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                             <label className="block text-xs font-bold text-slate-700">
                               Cliente / Empresa
                             </label>
-                            {invoiceForm.customerId ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/80">
-                                <Check className="w-3 h-3 text-emerald-600" />
-                                Cliente registrado
-                              </span>
-                            ) : invoiceForm.customerName ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/80">
-                                Cliente manual
-                              </span>
-                            ) : null}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNewCustomerForm({
+                                  name: customerSearchInput.trim() || "",
+                                  rtn: "",
+                                  email: "",
+                                  phone: "",
+                                  address: "",
+                                  currency: invoiceForm.currency || defaultCurrencyCode || "HNL",
+                                });
+                                setCreateCustomerError("");
+                                setShowCreateCustomerModal(true);
+                              }}
+                              className="text-xs font-semibold text-[#1b426e] hover:text-[#143355] hover:underline cursor-pointer transition"
+                            >
+                              + Crear nuevo cliente
+                            </button>
                           </div>
 
                           <div className="relative" ref={customerDropdownRef}>
@@ -2494,16 +2564,7 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                                   : "bg-amber-50 text-amber-700 border-amber-300"
                               }`}
                             >
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className={`w-2 h-2 rounded-full ${
-                                    invoiceForm.status === "Cobrada" || invoiceForm.status === "Pagada"
-                                      ? "bg-emerald-500"
-                                      : "bg-amber-500 animate-pulse"
-                                  }`}
-                                />
-                                <span>{invoiceForm.status === "Cobrada" || invoiceForm.status === "Pagada" ? "Cobrada" : "Pendiente"}</span>
-                              </div>
+                              <span>{invoiceForm.status === "Cobrada" || invoiceForm.status === "Pagada" ? "Cobrada" : "Pendiente"}</span>
                               <span className="text-[10px] text-slate-400 font-normal">
                                 Vía Recibir Pago
                               </span>
@@ -2626,7 +2687,7 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                                 {salesSettings?.mostrarColumnaSku && salesSettings?.mostrarColumnaProductoServicio === false && <th className="p-3 w-28">SKU</th>}
                                 <th className="p-3 min-w-[200px]">Descripción</th>
                                 <th className="p-3 w-20 text-right">Cant.</th>
-                                <th className="p-3 w-24 text-right">Tarifa</th>
+                                <th className="p-3 min-w-[140px] text-right">Precio</th>
                                 <th className="p-3 w-28 text-right">Importe</th>
                                 <th className="p-3 w-10 text-center"></th>
                               </tr>
@@ -2801,47 +2862,69 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                                     />
                                   </td>
                                   <td className="p-3 text-right">
-                                    <input
-                                      type="number"
-                                      step="0.01"
-                                      value={line.rate}
-                                      onChange={(e) => updateInvoiceLine(line.id, "rate", e.target.value)}
-                                      className="w-20 px-2 py-1 text-xs rounded-lg border border-slate-200 text-right font-mono focus:outline-none focus:border-[#1b426e]"
-                                    />
                                     {(() => {
                                       const prod = inventory.find((p) => p.sku && p.sku.toLowerCase() === (line.sku || "").toLowerCase());
-                                      if (!prod || (!prod.price2 && !prod.price3)) return null;
-                                      return (
-                                        <div className="flex items-center justify-end gap-1 mt-1 text-[9px]">
-                                          <button
-                                            type="button"
-                                            onClick={() => updateInvoiceLine(line.id, "rate", prod.price)}
-                                            className="px-1 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
-                                            title={`P1 General: ${invoiceCurrencySymbol} ${prod.price}`}
+                                      if (prod) {
+                                        const p1 = Number(prod.price || 0);
+                                        const p2 = prod.price2 != null && prod.price2 > 0 ? Number(prod.price2) : null;
+                                        const p3 = prod.price3 != null && prod.price3 > 0 ? Number(prod.price3) : null;
+                                        const currentRate = Number(line.rate || 0);
+
+                                        let selectedVal = "custom";
+                                        if (currentRate === p1) selectedVal = "P1";
+                                        else if (p2 !== null && currentRate === p2) selectedVal = "P2";
+                                        else if (p3 !== null && currentRate === p3) selectedVal = "P3";
+
+                                        return (
+                                          <select
+                                            value={selectedVal}
+                                            onChange={(e) => {
+                                              const val = e.target.value;
+                                              if (val === "P1") updateInvoiceLine(line.id, "rate", p1);
+                                              else if (val === "P2" && p2 !== null) updateInvoiceLine(line.id, "rate", p2);
+                                              else if (val === "P3" && p3 !== null) updateInvoiceLine(line.id, "rate", p3);
+                                            }}
+                                            className="w-full min-w-[135px] max-w-[170px] px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-[#1b426e] cursor-pointer shadow-2xs"
                                           >
-                                            P1
-                                          </button>
-                                          {prod.price2 && prod.price2 > 0 ? (
-                                            <button
-                                              type="button"
-                                              onClick={() => updateInvoiceLine(line.id, "rate", prod.price2)}
-                                              className="px-1 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold cursor-pointer"
-                                              title={`P2 Mayorista: ${invoiceCurrencySymbol} ${prod.price2}`}
-                                            >
-                                              P2
-                                            </button>
-                                          ) : null}
-                                          {prod.price3 && prod.price3 > 0 ? (
-                                            <button
-                                              type="button"
-                                              onClick={() => updateInvoiceLine(line.id, "rate", prod.price3)}
-                                              className="px-1 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold cursor-pointer"
-                                              title={`P3 Especial: ${invoiceCurrencySymbol} ${prod.price3}`}
-                                            >
-                                              P3
-                                            </button>
-                                          ) : null}
-                                        </div>
+                                            <option value="P1">
+                                              Precio 1: {invoiceCurrencySymbol} {p1.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            </option>
+                                            {p2 !== null ? (
+                                              <option value="P2">
+                                                Precio 2: {invoiceCurrencySymbol} {p2.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                              </option>
+                                            ) : (
+                                              <option value="P2" disabled>
+                                                Precio 2 (No asignado)
+                                              </option>
+                                            )}
+                                            {p3 !== null ? (
+                                              <option value="P3">
+                                                Precio 3: {invoiceCurrencySymbol} {p3.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                              </option>
+                                            ) : (
+                                              <option value="P3" disabled>
+                                                Precio 3 (No asignado)
+                                              </option>
+                                            )}
+                                            {selectedVal === "custom" && (
+                                              <option value="custom">
+                                                Personalizado: {invoiceCurrencySymbol} {currentRate.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                              </option>
+                                            )}
+                                          </select>
+                                        );
+                                      }
+
+                                      return (
+                                        <input
+                                          type="number"
+                                          step="0.01"
+                                          value={line.rate}
+                                          onChange={(e) => updateInvoiceLine(line.id, "rate", e.target.value)}
+                                          className="w-20 px-2 py-1 text-xs rounded-lg border border-slate-200 text-right font-mono focus:outline-none focus:border-[#1b426e]"
+                                          placeholder="0.00"
+                                        />
                                       );
                                     })()}
                                   </td>
@@ -3935,6 +4018,150 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                   </div>
                 </div>
               </footer>
+
+              {/* MODAL CREAR NUEVO CLIENTE */}
+              {showCreateCustomerModal && (
+                <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+                  <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-in zoom-in-95 duration-150">
+                    {/* Header */}
+                    <div className="p-4 bg-[#1b426e] text-white flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+                          <UserPlus className="w-4 h-4 text-blue-200" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-sm">Crear Nuevo Cliente</h3>
+                          <p className="text-[11px] text-slate-200">Registra el cliente para seleccionarlo en esta factura</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowCreateCustomerModal(false)}
+                        className="p-1 rounded-lg hover:bg-white/20 text-white cursor-pointer transition"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* Form */}
+                    <form onSubmit={handleCreateCustomerFromInvoice} className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+                      {createCustomerError && (
+                        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                          <span>{createCustomerError}</span>
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Nombre o Razón Social <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          autoFocus
+                          placeholder="Ej. Comercial Los Andes S. de R.L. / Juan Pérez"
+                          value={newCustomerForm.name}
+                          onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, name: e.target.value }))}
+                          className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15 shadow-2xs font-semibold"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            RTN / Identificación Fiscal
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Ej. 08011990123456"
+                            value={newCustomerForm.rtn}
+                            onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, rtn: e.target.value }))}
+                            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 font-mono text-slate-900 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15 shadow-2xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            Moneda
+                          </label>
+                          <select
+                            value={newCustomerForm.currency}
+                            onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, currency: e.target.value }))}
+                            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 text-slate-900 bg-white focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15 shadow-2xs font-semibold"
+                          >
+                            <option value="HNL">HNL (Lempiras)</option>
+                            <option value="USD">USD (Dólares)</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            Correo Electrónico
+                          </label>
+                          <input
+                            type="email"
+                            placeholder="facturacion@cliente.com"
+                            value={newCustomerForm.email}
+                            onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, email: e.target.value }))}
+                            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15 shadow-2xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            Teléfono
+                          </label>
+                          <input
+                            type="tel"
+                            placeholder="Ej. 9988-7766"
+                            value={newCustomerForm.phone}
+                            onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, phone: e.target.value }))}
+                            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15 shadow-2xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Dirección Fiscal / Entrega
+                        </label>
+                        <textarea
+                          rows={2}
+                          placeholder="Dirección completa del cliente..."
+                          value={newCustomerForm.address}
+                          onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, address: e.target.value }))}
+                          className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15 shadow-2xs resize-none"
+                        />
+                      </div>
+
+                      {/* Modal Footer */}
+                      <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => setShowCreateCustomerModal(false)}
+                          className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={isSavingCustomer}
+                          className="px-5 py-2 rounded-xl bg-[#1b426e] hover:bg-[#153457] text-white text-xs font-bold transition cursor-pointer disabled:opacity-50 flex items-center gap-2 shadow-2xs"
+                        >
+                          {isSavingCustomer ? (
+                            <>
+                              <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                              <span>Guardando...</span>
+                            </>
+                          ) : (
+                            <span>Guardar y Seleccionar</span>
+                          )}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
 
             </div>
 
