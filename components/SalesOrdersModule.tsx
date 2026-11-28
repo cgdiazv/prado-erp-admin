@@ -118,6 +118,9 @@ interface SalesOrdersModuleProps {
     price: number;
     price2?: number | null;
     price3?: number | null;
+    autoTierPricing?: boolean | null;
+    minQty2?: number | null;
+    minQty3?: number | null;
     quantity: number;
   }>;
   salesReps?: Array<{
@@ -477,13 +480,39 @@ export default function SalesOrdersModule({
     return calculateFormTotals(formData.items, formData.discount, formData.taxRate);
   }, [formData.items, formData.discount, formData.taxRate]);
 
+  // Helper para resolver precio automático por escala de volumen/peso
+  const resolveSalesOrderAutoPrice = (item: any, qty: number): number => {
+    if (!item.autoTierPricing) return Number(item.price || 0);
+    const p1 = Number(item.price || 0);
+    const p2 = item.price2 != null && item.price2 > 0 ? Number(item.price2) : null;
+    const p3 = item.price3 != null && item.price3 > 0 ? Number(item.price3) : null;
+    const min2 = Number(item.minQty2 || 0);
+    const min3 = Number(item.minQty3 || 0);
+
+    if (min3 > 0 && p3 !== null && qty >= min3) return p3;
+    if (min2 > 0 && p2 !== null && qty >= min2) return p2;
+    return p1;
+  };
+
   const handleItemChange = (index: number, field: string, value: any) => {
     const newItems = [...formData.items];
     const item = { ...newItems[index], [field]: value };
 
-    if (field === "quantityOrdered" || field === "rate") {
-      const q = field === "quantityOrdered" ? Number(value) : Number(item.quantityOrdered);
-      const r = field === "rate" ? Number(value) : Number(item.rate);
+    if (field === "quantityOrdered") {
+      const q = Number(value) || 0;
+      let r = Number(item.rate) || 0;
+      const matchedItem = inventory.find(
+        (p) => p.sku && item.sku && p.sku.toLowerCase() === item.sku.toLowerCase()
+      );
+      if (matchedItem && matchedItem.autoTierPricing) {
+        r = resolveSalesOrderAutoPrice(matchedItem, q);
+        item.rate = r;
+      }
+      item.amount = Number((q * r).toFixed(2));
+      item.quantityCommitted = q;
+    } else if (field === "rate") {
+      const q = Number(item.quantityOrdered) || 0;
+      const r = Number(value) || 0;
       item.amount = Number((q * r).toFixed(2));
       item.quantityCommitted = q;
     }
@@ -501,13 +530,15 @@ export default function SalesOrdersModule({
     const prod = inventory.find((p) => p.sku === skuValue);
     if (prod) {
       const newItems = [...formData.items];
+      const qty = Number(newItems[index].quantityOrdered || 1);
+      const rate = resolveSalesOrderAutoPrice(prod, qty);
       const item = {
         ...newItems[index],
         sku: prod.sku,
         productName: prod.description,
         description: prod.description,
-        rate: prod.price || 0,
-        amount: Number(((newItems[index].quantityOrdered || 1) * (prod.price || 0)).toFixed(2)),
+        rate: rate,
+        amount: Number((qty * rate).toFixed(2)),
       };
       newItems[index] = item;
       const totals = calculateFormTotals(newItems, formData.discount, formData.taxRate);

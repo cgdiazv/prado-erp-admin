@@ -271,6 +271,9 @@ export default function InventoryModule({
     price: 0,
     price2: 0,
     price3: 0,
+    autoTierPricing: false,
+    minQty2: 0,
+    minQty3: 0,
     incomeAccountId: "7000",
     isPurchased: false,
     purchaseDescription: "",
@@ -292,6 +295,9 @@ export default function InventoryModule({
     price: 0,
     price2: 0,
     price3: 0,
+    autoTierPricing: false,
+    minQty2: 0,
+    minQty3: 0,
     isSold: true,
     trackingType: "NONE",
     category: "",
@@ -400,7 +406,7 @@ export default function InventoryModule({
   // Handle external autoOpenCreate trigger
   useEffect(() => {
     if (autoOpenCreate) {
-      setShowNewProductDrawer(true);
+      handleOpenNewProductDrawer();
       if (onAutoOpenCreateConsumed) {
         onAutoOpenCreateConsumed();
       }
@@ -872,7 +878,7 @@ export default function InventoryModule({
     }
   };
 
-  const handleCreateProduct = async (e?: React.FormEvent, createAnother: boolean = false) => {
+  const handleCreateOrUpdateProduct = async (e?: React.FormEvent, createAnother: boolean = false) => {
     if (e) e.preventDefault();
     if (!newProductForm.name.trim()) return;
 
@@ -881,47 +887,130 @@ export default function InventoryModule({
       const generatedSku = newProductForm.sku.trim() || `SKU-${Date.now().toString().slice(-6)}`;
       const descriptionText = `${newProductForm.name.trim()}${newProductForm.salesDescription ? ` - ${newProductForm.salesDescription.trim()}` : ""}`;
 
-      const res = await fetch("/api/inventory", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sku: generatedSku,
-          description: descriptionText,
-          quantity: newProductForm.type === "Servicio" ? 1 : 10,
-          cost: newProductForm.cost || 0,
-          price: newProductForm.price || 0,
-          price2: newProductForm.price2 || 0,
-          price3: newProductForm.price3 || 0,
-          isSold: newProductForm.isSold,
-          category: newProductForm.category || null,
-          imageUrl: newProductForm.imageUrl || null,
-        }),
-      });
+      if (editingProduct) {
+        // MODO EDICIÓN
+        const res = await fetch(`/api/inventory/${editingProduct.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sku: generatedSku,
+            description: descriptionText,
+            ...(hasStockControl ? { quantity: newProductForm.type === "Servicio" ? 0 : Number(productForm.quantity ?? editingProduct.quantity) } : {}),
+            cost: newProductForm.cost || 0,
+            price: newProductForm.price || 0,
+            price2: newProductForm.price2 || 0,
+            price3: newProductForm.price3 || 0,
+            autoTierPricing: Boolean(newProductForm.autoTierPricing),
+            minQty2: newProductForm.minQty2 || 0,
+            minQty3: newProductForm.minQty3 || 0,
+            isSold: newProductForm.isSold,
+            category: newProductForm.category || null,
+            imageUrl: newProductForm.imageUrl || null,
+            trackingType: productForm.trackingType || editingProduct.trackingType || "NONE",
+          }),
+        });
 
-      const json = await res.json();
-      if (json.success && json.data) {
-        setLocalInventory((prev) => [...prev, json.data]);
-        if (onRefreshInventory) await onRefreshInventory();
-        setProductDrawerSuccess("¡Producto / servicio registrado correctamente!");
-        setTimeout(() => setProductDrawerSuccess(""), 4000);
-
-        if (createAnother) {
-          setNewProductForm({ ...defaultProductForm });
+        const json = await res.json();
+        if (json.success && json.data) {
+          setLocalInventory((prev) =>
+            prev.map((item) => (item.id === editingProduct.id ? { ...item, ...json.data } : item))
+          );
+          if (onRefreshInventory) await onRefreshInventory();
+          setProductDrawerSuccess("¡Producto / servicio actualizado correctamente!");
+          setTimeout(() => {
+            setProductDrawerSuccess("");
+            setShowNewProductDrawer(false);
+            setEditingProduct(null);
+          }, 1200);
         } else {
-          setShowNewProductDrawer(false);
+          alert(json.error || "Error al actualizar el producto");
         }
       } else {
-        alert(json.error || "Error al crear el producto en la base de datos");
+        // MODO CREACIÓN
+        const res = await fetch("/api/inventory", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sku: generatedSku,
+            description: descriptionText,
+            quantity: newProductForm.type === "Servicio" ? 1 : (Number(productForm.quantity) || 10),
+            cost: newProductForm.cost || 0,
+            price: newProductForm.price || 0,
+            price2: newProductForm.price2 || 0,
+            price3: newProductForm.price3 || 0,
+            autoTierPricing: Boolean(newProductForm.autoTierPricing),
+            minQty2: newProductForm.minQty2 || 0,
+            minQty3: newProductForm.minQty3 || 0,
+            isSold: newProductForm.isSold,
+            category: newProductForm.category || null,
+            imageUrl: newProductForm.imageUrl || null,
+            trackingType: productForm.trackingType || "NONE",
+          }),
+        });
+
+        const json = await res.json();
+        if (json.success && json.data) {
+          setLocalInventory((prev) => [...prev, json.data]);
+          if (onRefreshInventory) await onRefreshInventory();
+          setProductDrawerSuccess("¡Producto / servicio registrado correctamente!");
+          setTimeout(() => setProductDrawerSuccess(""), 4000);
+
+          if (createAnother) {
+            setNewProductForm({ ...defaultProductForm });
+            setProductForm({
+              sku: "",
+              description: "",
+              quantity: 0,
+              cost: 0,
+              price: 0,
+              price2: 0,
+              price3: 0,
+              autoTierPricing: false,
+              minQty2: 0,
+              minQty3: 0,
+              isSold: true,
+              trackingType: "NONE",
+              category: "",
+              imageUrl: "",
+            });
+          } else {
+            setShowNewProductDrawer(false);
+          }
+        } else {
+          alert(json.error || "Error al crear el producto en la base de datos");
+        }
       }
     } catch (err) {
-      console.error("Error creating product:", err);
+      console.error("Error saving product:", err);
     } finally {
       setProductDrawerLoading(false);
     }
   };
 
+  const handleCreateProduct = handleCreateOrUpdateProduct;
+
   const handleOpenEditProduct = (prod: InventoryItem) => {
     setEditingProduct(prod);
+    setNewProductForm({
+      name: prod.description || "",
+      type: prod.quantity > 0 ? "Producto" : "Servicio",
+      sku: prod.sku || "",
+      category: prod.category || "",
+      isSold: prod.isSold !== false,
+      salesDescription: "",
+      price: prod.price || 0,
+      price2: prod.price2 ?? 0,
+      price3: prod.price3 ?? 0,
+      autoTierPricing: prod.autoTierPricing ?? false,
+      minQty2: prod.minQty2 ?? 0,
+      minQty3: prod.minQty3 ?? 0,
+      incomeAccountId: "7000",
+      isPurchased: false,
+      purchaseDescription: "",
+      cost: prod.cost || 0,
+      expenseAccountId: "5000",
+      imageUrl: prod.imageUrl || "",
+    });
     setProductForm({
       sku: prod.sku,
       description: prod.description,
@@ -930,6 +1019,9 @@ export default function InventoryModule({
       price: prod.price,
       price2: prod.price2 ?? 0,
       price3: prod.price3 ?? 0,
+      autoTierPricing: prod.autoTierPricing ?? false,
+      minQty2: prod.minQty2 ?? 0,
+      minQty3: prod.minQty3 ?? 0,
       isSold: prod.isSold !== false,
       trackingType: prod.trackingType || "NONE",
       category: prod.category || "",
@@ -938,6 +1030,18 @@ export default function InventoryModule({
     setImageUploadError("");
     setModalError("");
     setModalSuccess("");
+    setProductDrawerSuccess("");
+    setShowNewProductDrawer(true);
+  };
+
+  const handleOpenNewProductDrawer = () => {
+    setEditingProduct(null);
+    setNewProductForm({ ...defaultProductForm });
+    setImageUploadError("");
+    setModalError("");
+    setModalSuccess("");
+    setProductDrawerSuccess("");
+    setShowNewProductDrawer(true);
   };
 
   const handleSaveEditProduct = async (e: React.FormEvent) => {
@@ -1291,7 +1395,7 @@ export default function InventoryModule({
           </button>
           <button
             type="button"
-            onClick={() => setShowNewProductDrawer(true)}
+            onClick={handleOpenNewProductDrawer}
             className="px-4 py-1.5 rounded-xl bg-[#1b426e] hover:bg-[#143355] text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-md shadow-[#1b426e]/20"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -1732,11 +1836,11 @@ export default function InventoryModule({
                             {effectiveVisibleColumns.category && (
                               <td className="p-3.5 font-medium whitespace-nowrap">
                                 {item.category ? (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80 whitespace-nowrap">
+                                  <span className="text-slate-700 text-xs font-medium whitespace-nowrap">
                                     {item.category}
                                   </span>
                                 ) : (
-                                  <span className="text-slate-400 text-[11px] italic whitespace-nowrap">Sin categoría</span>
+                                  <span className="text-slate-400 text-xs italic whitespace-nowrap">Sin categoría</span>
                                 )}
                               </td>
                             )}
@@ -1796,30 +1900,10 @@ export default function InventoryModule({
                             {effectiveVisibleColumns.actions && (
                               <td className="p-3.5 text-right font-sans whitespace-nowrap">
                                 <div className="flex items-center justify-end gap-1.5">
-                                  {item.trackingType === "LOT" ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => openLotManagementModal(item)}
-                                      className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold cursor-pointer transition text-[11px] inline-flex items-center gap-1 shadow-xs"
-                                      title="Gestionar Lotes y Vencimientos"
-                                    >
-                                      <span>Lotes</span>
-                                    </button>
-                                  ) : item.trackingType === "SERIAL" ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => openSerialManagementModal(item)}
-                                      className="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold cursor-pointer transition text-[11px] inline-flex items-center gap-1 shadow-xs"
-                                      title="Gestionar Números de Serie"
-                                    >
-                                      <span>Series</span>
-                                    </button>
-                                  ) : null}
-
                                   <button
                                     type="button"
                                     onClick={() => handleOpenEditProduct(item)}
-                                    className="p-1.5 rounded-lg text-slate-500 hover:text-[#1b426e] transition cursor-pointer inline-flex items-center justify-center"
+                                    className="p-1.5 rounded-lg text-slate-500 hover:text-[#1b426e] hover:bg-slate-100 transition cursor-pointer inline-flex items-center justify-center"
                                     title="Editar producto"
                                     aria-label={`Editar producto ${item.description || item.sku}`}
                                   >
@@ -2349,397 +2433,7 @@ export default function InventoryModule({
         </div>
       )}
 
-      {/* ================= MODAL: EDITAR PRODUCTO ================= */}
-      {editingProduct && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <span className="text-[11px] font-semibold text-[#1b426e] uppercase tracking-wider">
-                  {hasStockControl ? "Control de Inventario" : "Catálogo de Productos y Servicios"}
-                </span>
-                <h3 className="text-base font-bold text-slate-900">Editar Producto / Artículo</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingProduct(null)}
-                className="text-slate-400 hover:text-slate-600 transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {modalError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-                {modalError}
-              </div>
-            )}
-            {modalSuccess && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-                {modalSuccess}
-              </div>
-            )}
-
-            <form onSubmit={handleSaveEditProduct} className="space-y-4 text-xs">
-              <div className="flex items-center gap-3">
-                {productForm.imageUrl ? (
-                  <div className="relative w-16 h-16 shrink-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={productForm.imageUrl}
-                      alt="Foto del producto"
-                      className="w-16 h-16 rounded-lg object-cover border border-slate-200"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setProductForm({ ...productForm, imageUrl: "" })}
-                      className="absolute -top-1.5 -right-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-full p-0.5 cursor-pointer shadow"
-                      title="Quitar foto"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="w-16 h-16 shrink-0 rounded-lg bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center">
-                    <ImageIcon className="w-5 h-5 text-slate-300" />
-                  </div>
-                )}
-                <div>
-                  <label className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer inline-flex items-center gap-1.5">
-                    <Upload className="w-3.5 h-3.5" />
-                    {imageUploading ? "Subiendo..." : productForm.imageUrl ? "Cambiar foto" : "Subir foto"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
-                      className="hidden"
-                      disabled={imageUploading}
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = "";
-                        if (!file) return;
-                        const url = await uploadProductImage(file);
-                        if (url) setProductForm((prev) => ({ ...prev, imageUrl: url }));
-                      }}
-                    />
-                  </label>
-                  {imageUploadError && (
-                    <p className="mt-1 text-[11px] font-semibold text-rose-600">{imageUploadError}</p>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Descripción del Artículo *</label>
-                <input
-                  type="text"
-                  required
-                  value={productForm.description}
-                  onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#1b426e] text-slate-900"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">SKU / Código</label>
-                  <input
-                    type="text"
-                    required
-                    value={productForm.sku}
-                    onChange={(e) => setProductForm({ ...productForm, sku: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono"
-                  />
-                </div>
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block font-semibold text-slate-700">Existencias (Stock)</label>
-                    {!hasStockControl && (
-                      <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 flex items-center gap-1">
-                        <Lock className="w-2.5 h-2.5" /> Plan Pro
-                      </span>
-                    )}
-                  </div>
-                  {hasStockControl ? (
-                    <input
-                      type="number"
-                      required
-                      value={productForm.quantity}
-                      onChange={(e) => setProductForm({ ...productForm, quantity: Number(e.target.value) })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono font-bold"
-                    />
-                  ) : (
-                    <div className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 text-xs flex items-center justify-between">
-                      <span>Sin control de stock (Catálogo)</span>
-                      {onUpgradeClick && (
-                        <button
-                          type="button"
-                          onClick={onUpgradeClick}
-                          className="text-[#1b426e] font-semibold hover:underline text-[11px] cursor-pointer"
-                        >
-                          Activar inventario
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block font-semibold text-slate-700">Categoría</label>
-                    {!quickCategoryInputEditProduct && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuickCategoryInputEditProduct(true);
-                          setNewCategoryName("");
-                          setCategoryError("");
-                        }}
-                        className="text-[11px] font-semibold text-[#1b426e] hover:underline flex items-center gap-1 cursor-pointer"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>Nueva categoría</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {quickCategoryInputEditProduct ? (
-                    <div className="p-2.5 rounded-xl border border-[#1b426e]/30 bg-blue-50/50 space-y-2 animate-in fade-in duration-150">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-[#1b426e] flex items-center gap-1">
-                          <Plus className="w-3 h-3" /> Crear nueva categoría
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setQuickCategoryInputEditProduct(false);
-                            setNewCategoryName("");
-                            setCategoryError("");
-                          }}
-                          className="text-slate-400 hover:text-slate-600 text-[11px] cursor-pointer"
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          autoFocus
-                          value={newCategoryName}
-                          onChange={(e) => setNewCategoryName(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              handleCreateCategory("edit");
-                            } else if (e.key === "Escape") {
-                              setQuickCategoryInputEditProduct(false);
-                            }
-                          }}
-                          placeholder="Nombre de la categoría (ej. Empaques)"
-                          className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-[#1b426e] text-slate-800"
-                        />
-                        <button
-                          type="button"
-                          disabled={!newCategoryName.trim() || categorySaving}
-                          onClick={() => handleCreateCategory("edit")}
-                          className="px-3 py-2 text-xs font-semibold rounded-lg bg-[#1b426e] hover:bg-[#143355] text-white disabled:opacity-50 cursor-pointer shadow-xs shrink-0 flex items-center gap-1"
-                        >
-                          {categorySaving ? "Guardando..." : "Guardar"}
-                        </button>
-                      </div>
-                      {categoryError && (
-                        <p className="text-[11px] text-rose-600 font-semibold">{categoryError}</p>
-                      )}
-                    </div>
-                  ) : (
-                    <select
-                      value={productForm.category}
-                      onChange={(e) => {
-                        if (e.target.value === "__NEW_CATEGORY__") {
-                          setQuickCategoryInputEditProduct(true);
-                          setNewCategoryName("");
-                          setCategoryError("");
-                        } else {
-                          setProductForm({ ...productForm, category: e.target.value });
-                        }
-                      }}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#1b426e] text-slate-800 cursor-pointer"
-                    >
-                      <option value="">Sin categoría</option>
-                      {productForm.category && !localCategories.includes(productForm.category) && (
-                        <option value={productForm.category}>{productForm.category}</option>
-                      )}
-                      {localCategories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                      <option value="__NEW_CATEGORY__" className="font-bold text-[#1b426e]">
-                        ➕ Crear nueva categoría...
-                      </option>
-                    </select>
-                  )}
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block font-semibold text-slate-700">
-                      Tipo de Rastreo de Inventario *
-                    </label>
-                    {!hasStockControl && (
-                      <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 flex items-center gap-1">
-                        <Lock className="w-2.5 h-2.5" /> Plan Pro
-                      </span>
-                    )}
-                  </div>
-                  <select
-                    value={productForm.trackingType}
-                    disabled={!hasStockControl}
-                    onChange={(e) => setProductForm({ ...productForm, trackingType: e.target.value })}
-                    className={`w-full px-3.5 py-2.5 rounded-xl border focus:outline-none focus:border-[#1b426e] font-semibold ${
-                      !hasStockControl
-                        ? "bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed"
-                        : "bg-amber-50/50 border-amber-300 text-slate-900 cursor-pointer"
-                    }`}
-                  >
-                    <option value="NONE">Sin rastreo (Catálogo Estándar)</option>
-                    <option value="LOT" disabled={!hasStockControl}>
-                      Control por Lotes y Vencimientos {hasStockControl ? "" : "(Plan Pro)"}
-                    </option>
-                    <option value="SERIAL" disabled={!hasStockControl}>
-                      Control por Números de Serie {hasStockControl ? "" : "(Plan Pro)"}
-                    </option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-3 p-4 bg-slate-50/80 rounded-2xl border border-slate-200">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5 text-[#1b426e]" />
-                    Estructura de Precios y Márgenes
-                  </span>
-                  <span className="text-[11px] text-slate-500 font-medium">Moneda: {currencySymbol}</span>
-                </div>
-
-                <label className="flex items-start gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={productForm.isSold}
-                    onChange={(e) => setProductForm({ ...productForm, isSold: e.target.checked })}
-                    className="mt-0.5 rounded text-[#1b426e] focus:ring-[#1b426e]"
-                  />
-                  <span>
-                    Vendo este producto / servicio a mis clientes
-                    <span className="block mt-0.5 font-normal text-slate-500">
-                      Desactívalo para ocultar materias primas e insumos del punto de venta.
-                    </span>
-                  </span>
-                </label>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Costo del producto</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      required
-                      value={productForm.cost}
-                      onChange={(e) => setProductForm({ ...productForm, cost: Number(e.target.value) })}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-white border border-slate-200 focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono shadow-2xs"
-                    />
-                  </div>
-                  <div>
-                    <div className="flex items-center justify-between mb-1 gap-1">
-                      <label className="text-xs font-bold text-[#1b426e] whitespace-nowrap">Precio 1 (General)</label>
-                      {productForm.price > 0 && productForm.cost > 0 && (
-                        <span className="text-[10px] text-emerald-600 font-semibold font-mono bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 shrink-0">
-                          +{(((productForm.price - productForm.cost) / productForm.cost) * 100).toFixed(0)}%
-                        </span>
-                      )}
-                    </div>
-                    <input
-                      type="number"
-                      step="0.01"
-                      required
-                      value={productForm.price}
-                      onChange={(e) => setProductForm({ ...productForm, price: Number(e.target.value) })}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-white border border-blue-200 focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono font-bold shadow-2xs"
-                      placeholder="0.00"
-                    />
-                  </div>
-                  <div>
-                    <div className="flex items-center justify-between mb-1 gap-1">
-                      <label className="text-xs font-bold text-slate-700 whitespace-nowrap">Precio 2 (Mayorista)</label>
-                      {productForm.price2 > 0 && productForm.cost > 0 && (
-                        <span className="text-[10px] text-blue-600 font-semibold font-mono bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 shrink-0">
-                          +{(((productForm.price2 - productForm.cost) / productForm.cost) * 100).toFixed(0)}%
-                        </span>
-                      )}
-                    </div>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={productForm.price2}
-                      onChange={(e) => setProductForm({ ...productForm, price2: Number(e.target.value) })}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-white border border-slate-200 focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono shadow-2xs"
-                      placeholder="Opcional"
-                    />
-                  </div>
-                  <div>
-                    <div className="flex items-center justify-between mb-1 gap-1">
-                      <label className="text-xs font-bold text-slate-700 whitespace-nowrap">Precio 3 (Especial)</label>
-                      {productForm.price3 > 0 && productForm.cost > 0 && (
-                        <span className="text-[10px] text-amber-600 font-semibold font-mono bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 shrink-0">
-                          +{(((productForm.price3 - productForm.cost) / productForm.cost) * 100).toFixed(0)}%
-                        </span>
-                      )}
-                    </div>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={productForm.price3}
-                      onChange={(e) => setProductForm({ ...productForm, price3: Number(e.target.value) })}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-white border border-slate-200 focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono shadow-2xs"
-                      placeholder="Opcional"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-between items-center">
-                <button
-                  type="button"
-                  onClick={handleDeleteProduct}
-                  disabled={modalLoading}
-                  className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-semibold cursor-pointer border border-red-200 transition disabled:opacity-50"
-                >
-                  Eliminar
-                </button>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditingProduct(null)}
-                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium cursor-pointer"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={modalLoading}
-                    className="px-5 py-2 rounded-xl bg-[#1b426e] hover:bg-[#143355] text-white font-semibold cursor-pointer shadow-md shadow-[#1b426e]/20 disabled:opacity-50"
-                  >
-                    {modalLoading ? "Guardando..." : "Guardar cambios"}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ================= DRAWER: AÑADIR NUEVO PRODUCTO O SERVICIO ================= */}
+      {/* ================= DRAWER LATERAL: AÑADIR / EDITAR PRODUCTO O SERVICIO ================= */}
       {showNewProductDrawer && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div
@@ -2750,10 +2444,20 @@ export default function InventoryModule({
           <aside className="relative z-50 w-full max-w-xl bg-slate-50 border-l border-slate-200 shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-200">
             {/* Header */}
             <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-10 shadow-2xs">
-              <h2 className="text-base font-bold text-slate-800">Añadir un nuevo producto o servicio</h2>
+              <div>
+                <span className="text-[10px] font-bold text-[#1b426e] uppercase tracking-wider block">
+                  {editingProduct ? (hasStockControl ? "Control de Inventario" : "Catálogo de Productos") : "Nuevo Registro"}
+                </span>
+                <h2 className="text-base font-bold text-slate-800">
+                  {editingProduct ? "Editar producto / servicio" : "Añadir un nuevo producto o servicio"}
+                </h2>
+              </div>
               <button
                 type="button"
-                onClick={() => setShowNewProductDrawer(false)}
+                onClick={() => {
+                  setShowNewProductDrawer(false);
+                  setEditingProduct(null);
+                }}
                 className="text-slate-400 hover:text-slate-600 transition cursor-pointer p-1"
               >
                 <X className="w-5 h-5" />
@@ -2836,6 +2540,38 @@ export default function InventoryModule({
                         />
                       </div>
                     </div>
+
+                    {hasStockControl && newProductForm.type !== "Servicio" && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Existencias (Stock actual)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={productForm.quantity}
+                            onChange={(e) => setProductForm((prev) => ({ ...prev, quantity: parseFloat(e.target.value) || 0 }))}
+                            className="w-full px-3.5 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono font-bold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Tipo de Rastreo
+                          </label>
+                          <select
+                            value={productForm.trackingType}
+                            onChange={(e) => setProductForm((prev) => ({ ...prev, trackingType: e.target.value }))}
+                            className="w-full px-3 py-2 text-xs rounded-lg border border-amber-300 bg-amber-50/40 focus:outline-none focus:border-[#1b426e] text-slate-800 font-semibold cursor-pointer"
+                          >
+                            <option value="NONE">Sin rastreo (Estándar)</option>
+                            <option value="LOT">Lotes y Vencimientos</option>
+                            <option value="SERIAL">Números de Serie</option>
+                          </select>
+                        </div>
+                      </div>
+                    )}
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
@@ -3073,6 +2809,65 @@ export default function InventoryModule({
                           </div>
                         </div>
 
+                        {/* Auto Tier Pricing Checkbox & Configuration */}
+                        <div className="p-3 rounded-xl border border-blue-100 bg-blue-50/40 space-y-2">
+                          <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(newProductForm.autoTierPricing)}
+                              onChange={(e) => setNewProductForm({ ...newProductForm, autoTierPricing: e.target.checked })}
+                              className="w-4 h-4 rounded text-[#1b426e] border-slate-300 focus:ring-[#1b426e]"
+                            />
+                            <span className="text-xs font-bold text-slate-800">
+                              Automatizar precios según cantidades (volumen / peso)
+                            </span>
+                          </label>
+
+                          {newProductForm.autoTierPricing && (
+                            <div className="pt-2 border-t border-blue-100/80 grid grid-cols-2 gap-2.5 animate-in fade-in duration-150">
+                              <div>
+                                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                                  Aplicar P2 a partir de:
+                                </label>
+                                <div className="relative">
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={newProductForm.minQty2 || ""}
+                                    onChange={(e) => setNewProductForm({ ...newProductForm, minQty2: parseFloat(e.target.value) || 0 })}
+                                    placeholder="Ej. 4.00"
+                                    className="w-full pl-2.5 pr-14 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono"
+                                  />
+                                  <span className="absolute right-2 top-1.5 text-[9px] text-slate-400 font-medium">
+                                    lb / unid
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div>
+                                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                                  Aplicar P3 a partir de:
+                                </label>
+                                <div className="relative">
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={newProductForm.minQty3 || ""}
+                                    onChange={(e) => setNewProductForm({ ...newProductForm, minQty3: parseFloat(e.target.value) || 0 })}
+                                    placeholder="Ej. 7.00"
+                                    className="w-full pl-2.5 pr-14 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono"
+                                  />
+                                  <span className="absolute right-2 top-1.5 text-[9px] text-slate-400 font-medium">
+                                    lb / unid
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
                         <div>
                           <label className="block text-xs font-semibold text-slate-700 mb-1">
                             Descripción para facturas
@@ -3189,57 +2984,86 @@ export default function InventoryModule({
 
             {/* Footer Buttons */}
             <div className="bg-white border-t border-slate-200 px-6 py-4 flex items-center justify-between sticky bottom-0 z-10">
-              <button
-                type="button"
-                onClick={() => setShowNewProductDrawer(false)}
-                className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-semibold text-xs transition cursor-pointer"
-              >
-                Cancelar
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNewProductDrawer(false);
+                    setEditingProduct(null);
+                  }}
+                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-semibold text-xs transition cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                {editingProduct && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await handleDeleteProduct();
+                      setShowNewProductDrawer(false);
+                    }}
+                    disabled={productDrawerLoading}
+                    className="px-3.5 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-xs border border-red-200 transition cursor-pointer disabled:opacity-50"
+                  >
+                    Eliminar
+                  </button>
+                )}
+              </div>
 
-              <div className="relative inline-flex rounded-lg shadow-sm">
+              {editingProduct ? (
                 <button
                   type="button"
                   onClick={(e) => handleCreateProduct(e, false)}
                   disabled={productDrawerLoading}
-                  className="px-4 py-2 rounded-l-lg bg-[#1b426e] hover:bg-[#143355] text-white font-semibold text-xs transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                  className="px-5 py-2 rounded-lg bg-[#1b426e] hover:bg-[#143355] text-white font-semibold text-xs transition cursor-pointer disabled:opacity-50 flex items-center gap-1 shadow-md shadow-[#1b426e]/20"
                 >
-                  {productDrawerLoading ? "Guardando..." : "Guardar"}
+                  {productDrawerLoading ? "Guardando..." : "Guardar cambios"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowProductSaveDropdown(!showProductSaveDropdown)}
-                  className="px-2.5 py-2 rounded-r-lg bg-[#143355] hover:bg-[#d06512] text-white border-l border-white/20 transition cursor-pointer flex items-center justify-center"
-                >
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showProductSaveDropdown ? "rotate-180" : ""}`} />
-                </button>
+              ) : (
+                <div className="relative inline-flex rounded-lg shadow-sm">
+                  <button
+                    type="button"
+                    onClick={(e) => handleCreateProduct(e, false)}
+                    disabled={productDrawerLoading}
+                    className="px-4 py-2 rounded-l-lg bg-[#1b426e] hover:bg-[#143355] text-white font-semibold text-xs transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                  >
+                    {productDrawerLoading ? "Guardando..." : "Guardar"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowProductSaveDropdown(!showProductSaveDropdown)}
+                    className="px-2.5 py-2 rounded-r-lg bg-[#143355] hover:bg-[#d06512] text-white border-l border-white/20 transition cursor-pointer flex items-center justify-center"
+                  >
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showProductSaveDropdown ? "rotate-180" : ""}`} />
+                  </button>
 
-                {showProductSaveDropdown && (
-                  <div className="absolute bottom-full right-0 mb-2 w-52 bg-white rounded-xl shadow-2xl border border-slate-200 py-1 z-30 animate-in fade-in zoom-in-95 duration-150">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowProductSaveDropdown(false);
-                        handleCreateProduct(undefined, false);
-                      }}
-                      className="w-full text-left px-4 py-2.5 text-xs text-slate-700 hover:bg-[#fff7ed] hover:text-[#1b426e] font-semibold transition cursor-pointer flex items-center gap-2"
-                    >
-                      <span>Guardar y cerrar</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowProductSaveDropdown(false);
-                        handleCreateProduct(undefined, true);
-                      }}
-                      className="w-full text-left px-4 py-2.5 text-xs text-slate-700 hover:bg-[#fff7ed] hover:text-[#1b426e] font-semibold transition cursor-pointer flex items-center gap-2"
-                    >
-                      <Plus className="w-4 h-4 text-[#1b426e]" />
-                      <span>Guardar y crear nuevo</span>
-                    </button>
-                  </div>
-                )}
-              </div>
+                  {showProductSaveDropdown && (
+                    <div className="absolute bottom-full right-0 mb-2 w-52 bg-white rounded-xl shadow-2xl border border-slate-200 py-1 z-30 animate-in fade-in zoom-in-95 duration-150">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowProductSaveDropdown(false);
+                          handleCreateProduct(undefined, false);
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-xs text-slate-700 hover:bg-[#fff7ed] hover:text-[#1b426e] font-semibold transition cursor-pointer flex items-center gap-2"
+                      >
+                        <span>Guardar y cerrar</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowProductSaveDropdown(false);
+                          handleCreateProduct(undefined, true);
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-xs text-slate-700 hover:bg-[#fff7ed] hover:text-[#1b426e] font-semibold transition cursor-pointer flex items-center gap-2"
+                      >
+                        <Plus className="w-4 h-4 text-[#1b426e]" />
+                        <span>Guardar y crear nuevo</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </aside>
         </div>

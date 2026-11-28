@@ -59,6 +59,9 @@ export type InventoryItem = {
   price: number;
   price2?: number | null;
   price3?: number | null;
+  autoTierPricing?: boolean | null;
+  minQty2?: number | null;
+  minQty3?: number | null;
   isSold?: boolean;
   trackingType?: string; // "NONE" | "LOT" | "SERIAL"
   category?: string | null;

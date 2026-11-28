@@ -1244,11 +1244,41 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
       const updatedLines = prev.lines.map((line) => {
         if (line.id !== id) return line;
         const newLine = { ...line, [field]: value };
-        if (field === "quantity" || field === "rate") {
-          const q = field === "quantity" ? parseFloat(value) || 0 : line.quantity;
-          const r = field === "rate" ? parseFloat(value) || 0 : line.rate;
+
+        // Helper para resolver precio automático por escala de volumen/peso
+        const resolveAutoPrice = (item: InventoryItem, qty: number): number => {
+          if (!item.autoTierPricing) return Number(item.price || 0);
+          const p1 = Number(item.price || 0);
+          const p2 = item.price2 != null && item.price2 > 0 ? Number(item.price2) : null;
+          const p3 = item.price3 != null && item.price3 > 0 ? Number(item.price3) : null;
+          const min2 = Number(item.minQty2 || 0);
+          const min3 = Number(item.minQty3 || 0);
+
+          if (min3 > 0 && p3 !== null && qty >= min3) return p3;
+          if (min2 > 0 && p2 !== null && qty >= min2) return p2;
+          return p1;
+        };
+
+        if (field === "quantity") {
+          const q = parseFloat(value) || 0;
+          let r = line.rate;
+          // Si el producto tiene escalonamiento de precios automático, recalcular tarifa según cantidad
+          const matchedItem = inventory.find(
+            (i) =>
+              (newLine.productId && i.id === newLine.productId) ||
+              (newLine.sku && i.sku && i.sku.toLowerCase() === newLine.sku.toLowerCase())
+          );
+          if (matchedItem && matchedItem.autoTierPricing) {
+            r = resolveAutoPrice(matchedItem, q);
+            newLine.rate = r;
+          }
+          newLine.amount = q * r;
+        } else if (field === "rate") {
+          const q = line.quantity;
+          const r = parseFloat(value) || 0;
           newLine.amount = q * r;
         }
+
         if (field === "sku" || field === "productName") {
           const val = String(value || "").trim().toLowerCase();
           if (val) {
@@ -1287,7 +1317,7 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                 newLine.sku = invItem.sku;
               }
               newLine.productName = invItem.description;
-              newLine.rate = invItem.price || 0;
+              newLine.rate = resolveAutoPrice(invItem, Number(newLine.quantity || 1));
               newLine.amount = newLine.quantity * newLine.rate;
               if (
                 !newLine.description ||
@@ -2866,43 +2896,53 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                                         else if (p3 !== null && currentRate === p3) selectedVal = "P3";
 
                                         return (
-                                          <select
-                                            value={selectedVal}
-                                            onChange={(e) => {
-                                              const val = e.target.value;
-                                              if (val === "P1") updateInvoiceLine(line.id, "rate", p1);
-                                              else if (val === "P2" && p2 !== null) updateInvoiceLine(line.id, "rate", p2);
-                                              else if (val === "P3" && p3 !== null) updateInvoiceLine(line.id, "rate", p3);
-                                            }}
-                                            className="w-full min-w-[135px] max-w-[170px] px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-[#1b426e] cursor-pointer shadow-2xs"
-                                          >
-                                            <option value="P1">
-                                              Precio 1: {invoiceCurrencySymbol} {p1.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                            </option>
-                                            {p2 !== null ? (
-                                              <option value="P2">
-                                                Precio 2: {invoiceCurrencySymbol} {p2.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                          <div className="flex items-center gap-1">
+                                            <select
+                                              value={selectedVal}
+                                              onChange={(e) => {
+                                                const val = e.target.value;
+                                                if (val === "P1") updateInvoiceLine(line.id, "rate", p1);
+                                                else if (val === "P2" && p2 !== null) updateInvoiceLine(line.id, "rate", p2);
+                                                else if (val === "P3" && p3 !== null) updateInvoiceLine(line.id, "rate", p3);
+                                              }}
+                                              className="w-full min-w-[135px] max-w-[170px] px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-[#1b426e] cursor-pointer shadow-2xs"
+                                            >
+                                              <option value="P1">
+                                                Precio 1: {invoiceCurrencySymbol} {p1.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                               </option>
-                                            ) : (
-                                              <option value="P2" disabled>
-                                                Precio 2 (No asignado)
-                                              </option>
+                                              {p2 !== null ? (
+                                                <option value="P2">
+                                                  Precio 2: {invoiceCurrencySymbol} {p2.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                </option>
+                                              ) : (
+                                                <option value="P2" disabled>
+                                                  Precio 2 (No asignado)
+                                                </option>
+                                              )}
+                                              {p3 !== null ? (
+                                                <option value="P3">
+                                                  Precio 3: {invoiceCurrencySymbol} {p3.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                </option>
+                                              ) : (
+                                                <option value="P3" disabled>
+                                                  Precio 3 (No asignado)
+                                                </option>
+                                              )}
+                                              {selectedVal === "custom" && (
+                                                <option value="custom">
+                                                  Personalizado: {invoiceCurrencySymbol} {currentRate.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                </option>
+                                              )}
+                                            </select>
+                                            {prod.autoTierPricing && (
+                                              <span
+                                                className="px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase bg-blue-100 text-[#1b426e] rounded border border-blue-200 shrink-0"
+                                                title="Precios escalonados automáticos activos según cantidad"
+                                              >
+                                                Auto
+                                              </span>
                                             )}
-                                            {p3 !== null ? (
-                                              <option value="P3">
-                                                Precio 3: {invoiceCurrencySymbol} {p3.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                              </option>
-                                            ) : (
-                                              <option value="P3" disabled>
-                                                Precio 3 (No asignado)
-                                              </option>
-                                            )}
-                                            {selectedVal === "custom" && (
-                                              <option value="custom">
-                                                Personalizado: {invoiceCurrencySymbol} {currentRate.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                              </option>
-                                            )}
-                                          </select>
+                                          </div>
                                         );
                                       }
 

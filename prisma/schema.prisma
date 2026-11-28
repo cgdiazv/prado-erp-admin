@@ -75,6 +75,9 @@ model InventoryItem {
   price        Float        @default(0)
   price2       Float?       @default(0)
   price3       Float?       @default(0)
+  autoTierPricing Boolean?  @default(false)
+  minQty2      Float?       @default(0)
+  minQty3      Float?       @default(0)
   isSold       Boolean      @default(true)
   trackingType String       @default("NONE") // "NONE" | "LOT" | "SERIAL"
   category     String?

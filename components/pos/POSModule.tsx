@@ -393,6 +393,25 @@ export default function POSModule({
   // ----------------------------------------------------
   // Cart Actions
   // ----------------------------------------------------
+  const resolveAutoTierPrice = (product: InventoryItem, qty: number): { price: number; tier: "P1" | "P2" | "P3" } => {
+    const p1 = Number(product.price || 0);
+    const p2 = product.price2 && product.price2 > 0 ? Number(product.price2) : null;
+    const p3 = product.price3 && product.price3 > 0 ? Number(product.price3) : null;
+    const min2 = Number(product.minQty2 || 0);
+    const min3 = Number(product.minQty3 || 0);
+
+    if (product.autoTierPricing) {
+      if (p3 !== null && min3 > 0 && qty >= min3) {
+        return { price: p3, tier: "P3" };
+      }
+      if (p2 !== null && min2 > 0 && qty >= min2) {
+        return { price: p2, tier: "P2" };
+      }
+      return { price: p1, tier: "P1" };
+    }
+    return { price: p1, tier: "P1" };
+  };
+
   const handleAddToCart = (product: InventoryItem) => {
     if (product.quantity <= 0) return;
 
@@ -404,17 +423,25 @@ export default function POSModule({
         if (newQty > product.quantity) {
           return prev; // Reached stock limit
         }
+        const autoTier = resolveAutoTierPrice(product, newQty);
         const updated = [...prev];
-        updated[existingIndex] = { ...item, quantity: newQty };
+        updated[existingIndex] = {
+          ...item,
+          quantity: newQty,
+          price: product.autoTierPricing ? autoTier.price : item.price,
+          selectedTier: product.autoTierPricing ? autoTier.tier : item.selectedTier,
+        };
         return updated;
       }
 
+      const autoTier = resolveAutoTierPrice(product, 1);
       const newItem: CartItem = {
         id: `cart-${product.id}-${Date.now()}`,
         productId: product.id,
         sku: product.sku,
         description: product.description,
-        price: product.price,
+        price: product.autoTierPricing ? autoTier.price : product.price,
+        selectedTier: product.autoTierPricing ? autoTier.tier : "P1",
         quantity: 1,
         taxRate: 0.15, // Standard 15% ISV
         trackingType: product.trackingType,
@@ -430,14 +457,36 @@ export default function POSModule({
       return prev
         .map((item) => {
           if (item.id === cartId) {
-            const nextQty = item.quantity + delta;
+            const nextQty = Math.max(0.01, parseFloat((item.quantity + delta).toFixed(2)));
             if (nextQty <= 0) return null;
             if (nextQty > item.maxStock) return item;
+            const prod = inventory.find((p) => p.id === item.productId);
+            if (prod && prod.autoTierPricing) {
+              const autoTier = resolveAutoTierPrice(prod, nextQty);
+              return { ...item, quantity: nextQty, price: autoTier.price, selectedTier: autoTier.tier };
+            }
             return { ...item, quantity: nextQty };
           }
           return item;
         })
         .filter(Boolean) as CartItem[];
+    });
+  };
+
+  const handleSetExactQuantity = (cartId: string, qty: number) => {
+    setCart((prev) => {
+      return prev.map((item) => {
+        if (item.id === cartId) {
+          const nextQty = Math.max(0.01, Math.min(qty, item.maxStock));
+          const prod = inventory.find((p) => p.id === item.productId);
+          if (prod && prod.autoTierPricing) {
+            const autoTier = resolveAutoTierPrice(prod, nextQty);
+            return { ...item, quantity: nextQty, price: autoTier.price, selectedTier: autoTier.tier };
+          }
+          return { ...item, quantity: nextQty };
+        }
+        return item;
+      });
     });
   };
 
@@ -1423,6 +1472,11 @@ export default function POSModule({
                               P3
                             </button>
                           ) : null}
+                          {prod.autoTierPricing && (
+                            <span className="ml-1 text-[9px] text-blue-600 font-bold bg-blue-50 px-1 py-0.2 rounded border border-blue-200" title="Escala de precios automática por volumen activa">
+                              Auto
+                            </span>
+                          )}
                         </div>
                       );
                     })()}
@@ -1437,9 +1491,21 @@ export default function POSModule({
                     >
                       <Minus className="w-3 h-3" />
                     </button>
-                    <span className="w-7 text-center font-bold font-mono text-xs text-slate-900">
-                      {item.quantity}
-                    </span>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0.01"
+                      max={item.maxStock}
+                      value={item.quantity}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        if (!isNaN(val) && val > 0) {
+                          handleSetExactQuantity(item.id, val);
+                        }
+                      }}
+                      className="w-12 text-center font-bold font-mono text-xs text-slate-900 bg-white border border-slate-200 rounded-md py-1 focus:outline-none focus:border-[#1b426e]"
+                      title="Haz clic para escribir la cantidad exacta (ej. 4.5 lb)"
+                    />
                     <button
                       type="button"
                       onClick={() => handleUpdateQuantity(item.id, 1)}

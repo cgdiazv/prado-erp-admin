@@ -103,6 +103,9 @@ interface QuotesModuleProps {
     price: number;
     price2?: number | null;
     price3?: number | null;
+    autoTierPricing?: boolean | null;
+    minQty2?: number | null;
+    minQty3?: number | null;
     quantity: number;
   }>;
   salesReps?: Array<{
@@ -540,15 +543,29 @@ export default function QuotesModule({
     }
   };
 
+  // Helper para resolver precio automático por escala de volumen/peso
+  const resolveQuoteAutoPrice = (item: any, qty: number): number => {
+    if (!item.autoTierPricing) return Number(item.price || 0);
+    const p1 = Number(item.price || 0);
+    const p2 = item.price2 != null && item.price2 > 0 ? Number(item.price2) : null;
+    const p3 = item.price3 != null && item.price3 > 0 ? Number(item.price3) : null;
+    const min2 = Number(item.minQty2 || 0);
+    const min3 = Number(item.minQty3 || 0);
+
+    if (min3 > 0 && p3 !== null && qty >= min3) return p3;
+    if (min2 > 0 && p2 !== null && qty >= min2) return p2;
+    return p1;
+  };
+
   // Búsqueda y cambio reactivo por SKU
   const handleSkuChange = (index: number, skuValue: string) => {
     const cleanSku = skuValue.trim();
-    const prod = inventory.find((p) => p.sku.toLowerCase() === cleanSku.toLowerCase());
+    const prod = inventory.find((p) => p.sku && p.sku.toLowerCase() === cleanSku.toLowerCase());
     setFormData((prev) => {
       const lines = [...prev.lines];
-      const qty = lines[index]?.quantity || 1;
+      const qty = Number(lines[index]?.quantity) || 1;
       if (prod) {
-        const rate = prod.price || 0;
+        const rate = resolveQuoteAutoPrice(prod, qty);
         lines[index] = {
           ...lines[index],
           sku: prod.sku,
@@ -609,9 +626,20 @@ export default function QuotesModule({
     setFormData((prev) => {
       const lines = [...prev.lines];
       const updated = { ...lines[index], [field]: value };
-      if (field === "quantity" || field === "rate") {
-        const q = field === "quantity" ? Number(value) : Number(updated.quantity);
-        const r = field === "rate" ? Number(value) : Number(updated.rate);
+      if (field === "quantity") {
+        const q = Number(value) || 0;
+        let r = Number(updated.rate) || 0;
+        const matchedItem = inventory.find(
+          (p) => p.sku && updated.sku && p.sku.toLowerCase() === updated.sku.toLowerCase()
+        );
+        if (matchedItem && matchedItem.autoTierPricing) {
+          r = resolveQuoteAutoPrice(matchedItem, q);
+          updated.rate = r;
+        }
+        updated.amount = Math.round(q * r * 100) / 100;
+      } else if (field === "rate") {
+        const q = Number(updated.quantity) || 0;
+        const r = Number(value) || 0;
         updated.amount = Math.round(q * r * 100) / 100;
       }
       lines[index] = updated;
