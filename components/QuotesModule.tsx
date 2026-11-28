@@ -103,9 +103,11 @@ interface QuotesModuleProps {
     price: number;
     price2?: number | null;
     price3?: number | null;
+    price4?: number | null;
     autoTierPricing?: boolean | null;
     minQty2?: number | null;
     minQty3?: number | null;
+    minQty4?: number | null;
     quantity: number;
   }>;
   salesReps?: Array<{
@@ -549,9 +551,12 @@ export default function QuotesModule({
     const p1 = Number(item.price || 0);
     const p2 = item.price2 != null && item.price2 > 0 ? Number(item.price2) : null;
     const p3 = item.price3 != null && item.price3 > 0 ? Number(item.price3) : null;
+    const p4 = item.price4 != null && item.price4 > 0 ? Number(item.price4) : null;
     const min2 = Number(item.minQty2 || 0);
     const min3 = Number(item.minQty3 || 0);
+    const min4 = Number(item.minQty4 || 0);
 
+    if (min4 > 0 && p4 !== null && qty >= min4) return p4;
     if (min3 > 0 && p3 !== null && qty >= min3) return p3;
     if (min2 > 0 && p2 !== null && qty >= min2) return p2;
     return p1;
@@ -2078,12 +2083,14 @@ export default function QuotesModule({
                                     const p1 = Number(prod.price || 0);
                                     const p2 = prod.price2 != null && prod.price2 > 0 ? Number(prod.price2) : null;
                                     const p3 = prod.price3 != null && prod.price3 > 0 ? Number(prod.price3) : null;
+                                    const p4 = prod.price4 != null && prod.price4 > 0 ? Number(prod.price4) : null;
                                     const currentRate = Number(line.rate || 0);
 
                                     let selectedVal = "custom";
                                     if (currentRate === p1) selectedVal = "P1";
                                     else if (p2 !== null && currentRate === p2) selectedVal = "P2";
                                     else if (p3 !== null && currentRate === p3) selectedVal = "P3";
+                                    else if (p4 !== null && currentRate === p4) selectedVal = "P4";
 
                                     return (
                                       <select
@@ -2093,6 +2100,7 @@ export default function QuotesModule({
                                           if (val === "P1") handleLineChange(idx, "rate", p1);
                                           else if (val === "P2" && p2 !== null) handleLineChange(idx, "rate", p2);
                                           else if (val === "P3" && p3 !== null) handleLineChange(idx, "rate", p3);
+                                          else if (val === "P4" && p4 !== null) handleLineChange(idx, "rate", p4);
                                         }}
                                         className="w-full min-w-[130px] max-w-[160px] px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-[#1b426e] cursor-pointer shadow-2xs"
                                       >
@@ -2115,6 +2123,15 @@ export default function QuotesModule({
                                         ) : (
                                           <option value="P3" disabled>
                                             P3 (No asignado)
+                                          </option>
+                                        )}
+                                        {p4 !== null ? (
+                                          <option value="P4">
+                                            P4: {formCurrencySymbol} {p4.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                          </option>
+                                        ) : (
+                                          <option value="P4" disabled>
+                                            P4 (No asignado)
                                           </option>
                                         )}
                                         {selectedVal === "custom" && (

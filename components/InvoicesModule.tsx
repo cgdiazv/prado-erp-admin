@@ -1251,9 +1251,12 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
           const p1 = Number(item.price || 0);
           const p2 = item.price2 != null && item.price2 > 0 ? Number(item.price2) : null;
           const p3 = item.price3 != null && item.price3 > 0 ? Number(item.price3) : null;
+          const p4 = item.price4 != null && item.price4 > 0 ? Number(item.price4) : null;
           const min2 = Number(item.minQty2 || 0);
           const min3 = Number(item.minQty3 || 0);
+          const min4 = Number(item.minQty4 || 0);
 
+          if (min4 > 0 && p4 !== null && qty >= min4) return p4;
           if (min3 > 0 && p3 !== null && qty >= min3) return p3;
           if (min2 > 0 && p2 !== null && qty >= min2) return p2;
           return p1;
@@ -2888,12 +2891,14 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                                         const p1 = Number(prod.price || 0);
                                         const p2 = prod.price2 != null && prod.price2 > 0 ? Number(prod.price2) : null;
                                         const p3 = prod.price3 != null && prod.price3 > 0 ? Number(prod.price3) : null;
+                                        const p4 = prod.price4 != null && prod.price4 > 0 ? Number(prod.price4) : null;
                                         const currentRate = Number(line.rate || 0);
 
                                         let selectedVal = "custom";
                                         if (currentRate === p1) selectedVal = "P1";
                                         else if (p2 !== null && currentRate === p2) selectedVal = "P2";
                                         else if (p3 !== null && currentRate === p3) selectedVal = "P3";
+                                        else if (p4 !== null && currentRate === p4) selectedVal = "P4";
 
                                         return (
                                           <div className="flex items-center gap-1">
@@ -2904,6 +2909,7 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                                                 if (val === "P1") updateInvoiceLine(line.id, "rate", p1);
                                                 else if (val === "P2" && p2 !== null) updateInvoiceLine(line.id, "rate", p2);
                                                 else if (val === "P3" && p3 !== null) updateInvoiceLine(line.id, "rate", p3);
+                                                else if (val === "P4" && p4 !== null) updateInvoiceLine(line.id, "rate", p4);
                                               }}
                                               className="w-full min-w-[135px] max-w-[170px] px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-[#1b426e] cursor-pointer shadow-2xs"
                                             >
@@ -2926,6 +2932,15 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                                               ) : (
                                                 <option value="P3" disabled>
                                                   Precio 3 (No asignado)
+                                                </option>
+                                              )}
+                                              {p4 !== null ? (
+                                                <option value="P4">
+                                                  Precio 4: {invoiceCurrencySymbol} {p4.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                </option>
+                                              ) : (
+                                                <option value="P4" disabled>
+                                                  Precio 4 (No asignado)
                                                 </option>
                                               )}
                                               {selectedVal === "custom" && (

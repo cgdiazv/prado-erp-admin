@@ -55,7 +55,7 @@ export interface CartItem {
   sku: string;
   description: string;
   price: number;
-  selectedTier?: "P1" | "P2" | "P3";
+  selectedTier?: "P1" | "P2" | "P3" | "P4";
   quantity: number;
   taxRate: number; // 0.15 for ISV 15%, 0 for exempt
   trackingType?: string;
@@ -393,14 +393,19 @@ export default function POSModule({
   // ----------------------------------------------------
   // Cart Actions
   // ----------------------------------------------------
-  const resolveAutoTierPrice = (product: InventoryItem, qty: number): { price: number; tier: "P1" | "P2" | "P3" } => {
+  const resolveAutoTierPrice = (product: InventoryItem, qty: number): { price: number; tier: "P1" | "P2" | "P3" | "P4" } => {
     const p1 = Number(product.price || 0);
     const p2 = product.price2 && product.price2 > 0 ? Number(product.price2) : null;
     const p3 = product.price3 && product.price3 > 0 ? Number(product.price3) : null;
+    const p4 = product.price4 && product.price4 > 0 ? Number(product.price4) : null;
     const min2 = Number(product.minQty2 || 0);
     const min3 = Number(product.minQty3 || 0);
+    const min4 = Number(product.minQty4 || 0);
 
     if (product.autoTierPricing) {
+      if (p4 !== null && min4 > 0 && qty >= min4) {
+        return { price: p4, tier: "P4" };
+      }
       if (p3 !== null && min3 > 0 && qty >= min3) {
         return { price: p3, tier: "P3" };
       }
@@ -498,7 +503,7 @@ export default function POSModule({
     setCart([]);
   };
 
-  const handleSelectPriceTier = (cartId: string, tier: "P1" | "P2" | "P3") => {
+  const handleSelectPriceTier = (cartId: string, tier: "P1" | "P2" | "P3" | "P4") => {
     setCart((prev) =>
       prev.map((item) => {
         if (item.id !== cartId) return item;
@@ -507,6 +512,7 @@ export default function POSModule({
         let newPrice = prod.price;
         if (tier === "P2" && prod.price2 && prod.price2 > 0) newPrice = prod.price2;
         if (tier === "P3" && prod.price3 && prod.price3 > 0) newPrice = prod.price3;
+        if (tier === "P4" && prod.price4 && prod.price4 > 0) newPrice = prod.price4;
         return { ...item, price: newPrice, selectedTier: tier };
       })
     );
@@ -1272,9 +1278,9 @@ export default function POSModule({
                           <span className="font-mono font-bold text-sm text-[#1b426e]">
                             {formatCurrency(product.price)}
                           </span>
-                          {(Boolean(product.price2 && product.price2 > 0) || Boolean(product.price3 && product.price3 > 0)) && (
+                          {(Boolean(product.price2 && product.price2 > 0) || Boolean(product.price3 && product.price3 > 0) || Boolean(product.price4 && product.price4 > 0)) && (
                             <span className="text-[9px] font-semibold text-blue-700 bg-blue-50 px-1 py-0.5 rounded border border-blue-200" title="Cuenta con Precio Mayorista / Especial">
-                              P1-P{product.price3 ? "3" : "2"}
+                              P1-P{product.price4 ? "4" : product.price3 ? "3" : "2"}
                             </span>
                           )}
                         </div>
@@ -1433,7 +1439,7 @@ export default function POSModule({
                     </div>
                     {(() => {
                       const prod = inventory.find((p) => p.id === item.productId);
-                      if (!prod || (!prod.price2 && !prod.price3)) return null;
+                      if (!prod || (!prod.price2 && !prod.price3 && !prod.price4)) return null;
                       const currentTier = item.selectedTier || "P1";
                       return (
                         <div className="flex items-center gap-1 mt-1 text-[10px] font-sans">
@@ -1470,6 +1476,18 @@ export default function POSModule({
                               title={`P3 Especial: ${formatCurrency(prod.price3)}`}
                             >
                               P3
+                            </button>
+                          ) : null}
+                          {prod.price4 && prod.price4 > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectPriceTier(item.id, "P4")}
+                              className={`px-1.5 py-0.5 rounded font-bold transition cursor-pointer ${
+                                currentTier === "P4" ? "bg-purple-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                              }`}
+                              title={`P4 Alterno: ${formatCurrency(prod.price4)}`}
+                            >
+                              P4
                             </button>
                           ) : null}
                           {prod.autoTierPricing && (

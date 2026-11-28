@@ -271,9 +271,11 @@ export default function InventoryModule({
     price: 0,
     price2: 0,
     price3: 0,
+    price4: 0,
     autoTierPricing: false,
     minQty2: 0,
     minQty3: 0,
+    minQty4: 0,
     incomeAccountId: "7000",
     isPurchased: false,
     purchaseDescription: "",
@@ -295,9 +297,11 @@ export default function InventoryModule({
     price: 0,
     price2: 0,
     price3: 0,
+    price4: 0,
     autoTierPricing: false,
     minQty2: 0,
     minQty3: 0,
+    minQty4: 0,
     isSold: true,
     trackingType: "NONE",
     category: "",
@@ -900,9 +904,11 @@ export default function InventoryModule({
             price: newProductForm.price || 0,
             price2: newProductForm.price2 || 0,
             price3: newProductForm.price3 || 0,
+            price4: newProductForm.price4 || 0,
             autoTierPricing: Boolean(newProductForm.autoTierPricing),
             minQty2: newProductForm.minQty2 || 0,
             minQty3: newProductForm.minQty3 || 0,
+            minQty4: newProductForm.minQty4 || 0,
             isSold: newProductForm.isSold,
             category: newProductForm.category || null,
             imageUrl: newProductForm.imageUrl || null,
@@ -938,9 +944,11 @@ export default function InventoryModule({
             price: newProductForm.price || 0,
             price2: newProductForm.price2 || 0,
             price3: newProductForm.price3 || 0,
+            price4: newProductForm.price4 || 0,
             autoTierPricing: Boolean(newProductForm.autoTierPricing),
             minQty2: newProductForm.minQty2 || 0,
             minQty3: newProductForm.minQty3 || 0,
+            minQty4: newProductForm.minQty4 || 0,
             isSold: newProductForm.isSold,
             category: newProductForm.category || null,
             imageUrl: newProductForm.imageUrl || null,
@@ -965,9 +973,11 @@ export default function InventoryModule({
               price: 0,
               price2: 0,
               price3: 0,
+              price4: 0,
               autoTierPricing: false,
               minQty2: 0,
               minQty3: 0,
+              minQty4: 0,
               isSold: true,
               trackingType: "NONE",
               category: "",
@@ -1001,9 +1011,11 @@ export default function InventoryModule({
       price: prod.price || 0,
       price2: prod.price2 ?? 0,
       price3: prod.price3 ?? 0,
+      price4: prod.price4 ?? 0,
       autoTierPricing: prod.autoTierPricing ?? false,
       minQty2: prod.minQty2 ?? 0,
       minQty3: prod.minQty3 ?? 0,
+      minQty4: prod.minQty4 ?? 0,
       incomeAccountId: "7000",
       isPurchased: false,
       purchaseDescription: "",
@@ -1019,9 +1031,11 @@ export default function InventoryModule({
       price: prod.price,
       price2: prod.price2 ?? 0,
       price3: prod.price3 ?? 0,
+      price4: prod.price4 ?? 0,
       autoTierPricing: prod.autoTierPricing ?? false,
       minQty2: prod.minQty2 ?? 0,
       minQty3: prod.minQty3 ?? 0,
+      minQty4: prod.minQty4 ?? 0,
       isSold: prod.isSold !== false,
       trackingType: prod.trackingType || "NONE",
       category: prod.category || "",
@@ -2780,7 +2794,7 @@ export default function InventoryModule({
                           />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2.5 pt-1">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                           <div>
                             <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                               Precio 2 — Mayorista ({currencySymbol})
@@ -2807,6 +2821,19 @@ export default function InventoryModule({
                               className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono"
                             />
                           </div>
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                              Precio 4 — Alterno ({currencySymbol})
+                            </label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={newProductForm.price4}
+                              onChange={(e) => setNewProductForm({ ...newProductForm, price4: parseFloat(e.target.value) || 0 })}
+                              placeholder="Opcional"
+                              className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono"
+                            />
+                          </div>
                         </div>
 
                         {/* Auto Tier Pricing Checkbox & Configuration */}
@@ -2824,7 +2851,7 @@ export default function InventoryModule({
                           </label>
 
                           {newProductForm.autoTierPricing && (
-                            <div className="pt-2 border-t border-blue-100/80 grid grid-cols-2 gap-2.5 animate-in fade-in duration-150">
+                            <div className="pt-2 border-t border-blue-100/80 grid grid-cols-1 sm:grid-cols-3 gap-2.5 animate-in fade-in duration-150">
                               <div>
                                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                                   Aplicar P2 a partir de:
@@ -2857,6 +2884,26 @@ export default function InventoryModule({
                                     value={newProductForm.minQty3 || ""}
                                     onChange={(e) => setNewProductForm({ ...newProductForm, minQty3: parseFloat(e.target.value) || 0 })}
                                     placeholder="Ej. 7.00"
+                                    className="w-full pl-2.5 pr-14 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono"
+                                  />
+                                  <span className="absolute right-2 top-1.5 text-[9px] text-slate-400 font-medium">
+                                    lb / unid
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div>
+                                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                                  Aplicar P4 a partir de:
+                                </label>
+                                <div className="relative">
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={newProductForm.minQty4 || ""}
+                                    onChange={(e) => setNewProductForm({ ...newProductForm, minQty4: parseFloat(e.target.value) || 0 })}
+                                    placeholder="Ej. 12.00"
                                     className="w-full pl-2.5 pr-14 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-[#1b426e] text-slate-900 font-mono"
                                   />
                                   <span className="absolute right-2 top-1.5 text-[9px] text-slate-400 font-medium">

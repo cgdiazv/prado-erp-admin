@@ -118,9 +118,11 @@ interface SalesOrdersModuleProps {
     price: number;
     price2?: number | null;
     price3?: number | null;
+    price4?: number | null;
     autoTierPricing?: boolean | null;
     minQty2?: number | null;
     minQty3?: number | null;
+    minQty4?: number | null;
     quantity: number;
   }>;
   salesReps?: Array<{
@@ -486,9 +488,12 @@ export default function SalesOrdersModule({
     const p1 = Number(item.price || 0);
     const p2 = item.price2 != null && item.price2 > 0 ? Number(item.price2) : null;
     const p3 = item.price3 != null && item.price3 > 0 ? Number(item.price3) : null;
+    const p4 = item.price4 != null && item.price4 > 0 ? Number(item.price4) : null;
     const min2 = Number(item.minQty2 || 0);
     const min3 = Number(item.minQty3 || 0);
+    const min4 = Number(item.minQty4 || 0);
 
+    if (min4 > 0 && p4 !== null && qty >= min4) return p4;
     if (min3 > 0 && p3 !== null && qty >= min3) return p3;
     if (min2 > 0 && p2 !== null && qty >= min2) return p2;
     return p1;
@@ -1683,7 +1688,7 @@ export default function SalesOrdersModule({
                                 />
                                 {(() => {
                                   const prod = inventory.find((p) => p.sku && p.sku.toLowerCase() === (it.sku || "").toLowerCase());
-                                  if (!prod || (!prod.price2 && !prod.price3)) return null;
+                                  if (!prod || (!prod.price2 && !prod.price3 && !prod.price4)) return null;
                                   return (
                                     <div className="flex items-center justify-end gap-1 mt-1 text-[9px]">
                                       <button
@@ -1712,6 +1717,16 @@ export default function SalesOrdersModule({
                                           title={`P3 Especial: ${getCurrencySymbol(formData.currency)}${prod.price3}`}
                                         >
                                           P3
+                                        </button>
+                                      ) : null}
+                                      {prod.price4 && prod.price4 > 0 ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleItemChange(idx, "rate", prod.price4)}
+                                          className="px-1 py-0.5 rounded bg-purple-50 hover:bg-purple-100 text-purple-800 font-semibold cursor-pointer"
+                                          title={`P4 Alterno: ${getCurrencySymbol(formData.currency)}${prod.price4}`}
+                                        >
+                                          P4
                                         </button>
                                       ) : null}
                                     </div>
