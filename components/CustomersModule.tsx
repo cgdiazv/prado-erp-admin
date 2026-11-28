@@ -561,22 +561,13 @@ export default function CustomersModule({
                         </td>
                         <td className="p-3.5 font-medium text-slate-800">
                           {repName ? (
-                            <div className="flex items-center gap-1.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                              <span className="font-semibold text-slate-800">{repName}</span>
-                            </div>
+                            <span className="text-slate-800">{repName}</span>
                           ) : (
                             <span className="text-slate-400 italic">Sin asignar</span>
                           )}
                         </td>
                         <td className="p-3.5 text-slate-700">
-                          {zone ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-[11px] font-medium border border-slate-200/60">
-                              {zone}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400 italic">Sin asignar</span>
-                          )}
+                          {zone || <span className="text-slate-400 italic">Sin asignar</span>}
                         </td>
                         <td className="p-3.5 text-slate-500">{c.email || "—"}</td>
                         <td className="p-3.5 text-slate-500">{c.phone || "—"}</td>

@@ -20,6 +20,7 @@ import {
   Send,
   ChevronLeft,
   Search,
+  MoreVertical,
 } from "lucide-react";
 import { TableRowsSkeleton } from "@/components/Skeleton";
 import { numberToWordsSpanish } from "@/components/InvoicesModule";
@@ -157,6 +158,7 @@ export function PurchasesModule({
   const [sendingPOEmail, setSendingPOEmail] = useState(false);
   const [poSuccessMsg, setPOSuccessMsg] = useState("");
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+  const [openPOActionDropdownNum, setOpenPOActionDropdownNum] = useState<string | null>(null);
 
   // Quick SKU search & creation state
   const [showQuickSKUModal, setShowQuickSKUModal] = useState(false);
@@ -1270,6 +1272,28 @@ export function PurchasesModule({
     return () => document.removeEventListener("mousedown", handleGlobalClick);
   }, [showPOSaveDropdown, showPOPrintDropdown, showPOSendDropdown]);
 
+  // Click outside and escape listener for table row PO action dropdown
+  useEffect(() => {
+    if (!openPOActionDropdownNum) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest("[data-po-action-dropdown]")) {
+        setOpenPOActionDropdownNum(null);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenPOActionDropdownNum(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openPOActionDropdownNum]);
+
   // Filtered lists
   const filteredPurchaseInvoices = useMemo(() => {
     return purchaseInvoices.filter((inv) => {
@@ -1446,7 +1470,7 @@ export function PurchasesModule({
                   })()}
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-h-[260px]">
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
@@ -1496,7 +1520,7 @@ export function PurchasesModule({
                             <td className="py-3.5 px-4 font-bold font-sans text-slate-900">{po.vendor}</td>
                             <td className="py-3.5 px-4 font-sans text-slate-600">{po.category}</td>
                             <td className="py-3.5 px-4 text-right font-bold text-slate-900 font-mono">
-                              {getPOCurrencySymbol(po.currency)} {Number(po.total || 0).toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-[11px] font-semibold text-slate-500">{po.currency || effectiveCurrencyCode}</span>
+                              {getPOCurrencySymbol(po.currency)} {Number(po.total || 0).toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
                             <td className="py-3.5 px-4 text-center font-sans">
                               <select
@@ -1519,37 +1543,55 @@ export function PurchasesModule({
                               </select>
                             </td>
                             <td className="py-3.5 px-4 text-right font-sans">
-                              <div className="flex items-center justify-end gap-1">
+                              <div className="relative inline-block text-left" data-po-action-dropdown>
                                 <button
                                   type="button"
-                                  onClick={() => handleOpenPOEditor(po)}
-                                  className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition cursor-pointer inline-flex items-center justify-center"
-                                  title="Editar orden en pantalla completa"
-                                  aria-label="Editar orden en pantalla completa"
+                                  onClick={() => setOpenPOActionDropdownNum(openPOActionDropdownNum === po.num ? null : po.num)}
+                                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer inline-flex items-center justify-center"
+                                  title="Opciones"
+                                  aria-label="Opciones"
                                 >
-                                  <Edit3 className="w-4 h-4" />
+                                  <MoreVertical className="w-4 h-4" />
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleCreatePurchaseInvoiceFromPO(po)}
-                                  className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 hover:text-emerald-800 border border-emerald-200 transition cursor-pointer inline-flex items-center justify-center"
-                                  title="Convertir esta orden en Factura de Compra"
-                                  aria-label="Convertir en Factura de Compra"
-                                >
-                                  <Receipt className="w-4 h-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    handleOpenPOEditor(po);
-                                    setTimeout(() => window.print(), 300);
-                                  }}
-                                  className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition cursor-pointer inline-flex items-center justify-center"
-                                  title="Imprimir documento / Ver PDF"
-                                  aria-label="Imprimir documento / Ver PDF"
-                                >
-                                  <Printer className="w-4 h-4" />
-                                </button>
+
+                                {openPOActionDropdownNum === po.num && (
+                                  <div className="absolute right-0 mt-1 w-44 bg-white rounded-xl shadow-lg border border-slate-200 py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenPOActionDropdownNum(null);
+                                        handleOpenPOEditor(po);
+                                      }}
+                                      className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition cursor-pointer"
+                                    >
+                                      <Edit3 className="w-3.5 h-3.5 text-slate-500" />
+                                      <span>Editar Orden</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenPOActionDropdownNum(null);
+                                        handleCreatePurchaseInvoiceFromPO(po);
+                                      }}
+                                      className="w-full text-left px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 transition cursor-pointer"
+                                    >
+                                      <Receipt className="w-3.5 h-3.5 text-emerald-600" />
+                                      <span>Facturar Orden</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenPOActionDropdownNum(null);
+                                        handleOpenPOEditor(po);
+                                        setTimeout(() => window.print(), 300);
+                                      }}
+                                      className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition cursor-pointer"
+                                    >
+                                      <Printer className="w-3.5 h-3.5 text-slate-500" />
+                                      <span>Imprimir / PDF</span>
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -1714,7 +1756,7 @@ export function PurchasesModule({
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-h-[260px]">
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
@@ -1967,7 +2009,7 @@ export function PurchasesModule({
 
               {/* Data Table */}
               <div className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden">
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-h-[260px]">
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
@@ -2285,7 +2327,7 @@ export function PurchasesModule({
                     </button>
                   </div>
 
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto min-h-[260px]">
                     <table className="w-full text-left text-xs">
                       <thead>
                         <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">

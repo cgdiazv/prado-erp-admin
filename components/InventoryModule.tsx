@@ -3377,9 +3377,11 @@ export default function InventoryModule({
                           <button
                             type="button"
                             onClick={() => handleDeleteLot(lot.id)}
-                            className="text-rose-600 hover:text-rose-800 font-medium cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer inline-flex items-center justify-center"
+                            title="Eliminar lote"
+                            aria-label="Eliminar lote"
                           >
-                            Eliminar
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </td>
                       </tr>
@@ -3568,9 +3570,11 @@ export default function InventoryModule({
                           <button
                             type="button"
                             onClick={() => handleDeleteSerial(serial.id)}
-                            className="text-rose-600 hover:text-rose-800 font-medium cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer inline-flex items-center justify-center"
+                            title="Eliminar número de serie"
+                            aria-label="Eliminar número de serie"
                           >
-                            Eliminar
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </td>
                       </tr>

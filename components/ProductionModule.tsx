@@ -1154,9 +1154,13 @@ export default function ProductionModule({
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px] tracking-wider">
                       <th className="py-3 px-4">N° Orden</th>
                       <th className="py-3 px-4">Producto a Fabricar</th>
-                      <th className="py-3 px-4">Fechas</th>
+                      <th className="py-3 px-4">SKU</th>
+                      <th className="py-3 px-4 text-right">Cantidad</th>
+                      <th className="py-3 px-4 text-center">Unidad</th>
+                      <th className="py-3 px-4">Fecha Inicio</th>
+                      <th className="py-3 px-4">Fecha Entrega</th>
+                      <th className="py-3 px-4">Fecha Cierre</th>
                       <th className="py-3 px-4">Estado</th>
-                      <th className="py-3 px-4 text-center">Inventario</th>
                       <th className="py-3 px-4 text-right">Acciones</th>
                     </tr>
                   </thead>
@@ -1169,69 +1173,61 @@ export default function ProductionModule({
 
                       return (
                         <tr key={wo.id} className="hover:bg-slate-50/80 transition">
-                          {/* Order Number & Priority */}
+                          {/* Order Number */}
                           <td className="py-3 px-4">
-                            <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                              <button
-                                onClick={() => setViewingWorkOrder(wo)}
-                                className="hover:text-indigo-600 hover:underline cursor-pointer text-left"
-                                title="Ver detalle de la orden"
-                              >
-                                {wo.orderNumber}
-                              </button>
-                              <span
-                                className={`text-[9px] font-black px-1.5 py-0.2 rounded uppercase ${
-                                  wo.priority === "URGENTE"
-                                    ? "bg-rose-100 text-rose-700"
-                                    : wo.priority === "ALTA"
-                                    ? "bg-amber-100 text-amber-700"
-                                    : wo.priority === "MEDIA"
-                                    ? "bg-blue-100 text-blue-700"
-                                    : "bg-slate-100 text-slate-600"
-                                }`}
-                              >
-                                {wo.priority}
-                              </span>
-                            </div>
-                            <span className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
-                              <Building className="w-3 h-3" />
-                              {wo.warehouse}
-                            </span>
+                            <button
+                              onClick={() => setViewingWorkOrder(wo)}
+                              className="font-medium text-slate-700 hover:text-indigo-600 hover:underline cursor-pointer text-left"
+                              title="Ver detalle de la orden"
+                            >
+                              {wo.orderNumber}
+                            </button>
                           </td>
 
                           {/* Product */}
-                          <td className="py-3 px-4">
-                            <div className="font-semibold text-slate-900">{wo.productName}</div>
-                            <div className="text-[10px] text-slate-400">
-                              {wo.productSku ? `SKU: ${wo.productSku} • ` : ""}
-                              <span className="font-bold text-slate-700">
-                                {wo.quantityPlanned} {wo.unit}
-                              </span>
-                            </div>
+                          <td className="py-3 px-4 text-slate-700">
+                            {wo.productName}
                           </td>
 
+                          {/* SKU */}
+                          <td className="py-3 px-4 text-slate-700">
+                            {wo.productSku || <span className="text-slate-400">—</span>}
+                          </td>
 
-                          {/* Dates */}
-                          <td className="py-3 px-4 space-y-0.5">
-                            <div className="text-[11px] text-slate-700">
-                              Inicio: {wo.startDate || "N/D"}
-                            </div>
-                            {wo.dueDate && (
+                          {/* Quantity */}
+                          <td className="py-3 px-4 text-right text-slate-700">
+                            <div>{wo.quantityPlanned}</div>
+                            {wo.quantityProduced != null && wo.quantityProduced > 0 && wo.quantityProduced !== wo.quantityPlanned && (
                               <div className="text-[11px] text-slate-500">
-                                Entrega: {wo.dueDate}
+                                Prod: {wo.quantityProduced}
                               </div>
                             )}
-                            {wo.completionDate && (
-                              <div className="text-[11px] text-emerald-600 font-bold">
-                                Cerrada: {wo.completionDate}
-                              </div>
-                            )}
+                          </td>
+
+                          {/* Unit */}
+                          <td className="py-3 px-4 text-center text-slate-700">
+                            {wo.unit || "unid."}
+                          </td>
+
+                          {/* Start Date */}
+                          <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
+                            {wo.startDate || <span className="text-slate-400">—</span>}
+                          </td>
+
+                          {/* Due Date */}
+                          <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
+                            {wo.dueDate || <span className="text-slate-400">—</span>}
+                          </td>
+
+                          {/* Completion Date */}
+                          <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
+                            {wo.completionDate || <span className="text-slate-400">—</span>}
                           </td>
 
                           {/* Status */}
                           <td className="py-3 px-4">
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                              className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
                                 isCompleted
                                   ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                   : isInProgress
@@ -1241,91 +1237,79 @@ export default function ProductionModule({
                                   : "bg-slate-100 text-slate-600 border border-slate-200"
                               }`}
                             >
-                              <span
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                  isCompleted
-                                    ? "bg-emerald-500"
-                                    : isInProgress
-                                    ? "bg-amber-500 animate-pulse"
-                                    : isPlanned
-                                    ? "bg-blue-500"
-                                    : "bg-slate-400"
-                                }`}
-                              />
                               {wo.status}
                             </span>
                           </td>
 
-                          {/* Inventory status */}
-                          <td className="py-3 px-4 text-center">
-                            {wo.inventoryDeducted ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100/70 text-emerald-800 text-[10px] font-semibold">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                Rebajado
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px]">
-                                Pendiente
-                              </span>
-                            )}
-                          </td>
+                          {/* Actions (Icon-only buttons with tooltips) */}
+                          <td className="py-3 px-4 text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              {/* Iniciar producción */}
+                              {isPlanned && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleChangeStatus(wo, "EN_PROCESO")}
+                                  className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition cursor-pointer inline-flex items-center justify-center"
+                                  title="Iniciar producción"
+                                  aria-label="Iniciar producción"
+                                >
+                                  <Play className="w-3.5 h-3.5" />
+                                </button>
+                              )}
 
-                          {/* Actions */}
-                          <td className="py-3 px-4 text-right space-x-1">
-                            {/* Start process */}
-                            {isPlanned && (
-                              <button
-                                onClick={() => handleChangeStatus(wo, "EN_PROCESO")}
-                                className="p-1 text-blue-600 hover:bg-blue-50 rounded transition cursor-pointer"
-                                title="Iniciar producción"
-                              >
-                                <Play className="w-3.5 h-3.5" />
-                              </button>
-                            )}
+                              {/* Cerrar orden y rebajar inventario */}
+                              {!isCompleted && !isCancelled && (
+                                <button
+                                  type="button"
+                                  onClick={() => openCloseWorkOrderModal(wo)}
+                                  className="p-1.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition cursor-pointer inline-flex items-center justify-center"
+                                  title="Cerrar orden y rebajar inventario"
+                                  aria-label="Cerrar orden y rebajar inventario"
+                                >
+                                  <FileCheck className="w-3.5 h-3.5" />
+                                </button>
+                              )}
 
-                            {/* Close order button (Rebajar materias primas) */}
-                            {!isCompleted && !isCancelled && (
-                              <button
-                                onClick={() => openCloseWorkOrderModal(wo)}
-                                className="p-1 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded transition cursor-pointer"
-                                title="Cerrar orden y rebajar inventario"
-                              >
-                                <FileCheck className="w-3.5 h-3.5" />
-                              </button>
-                            )}
+                              {/* Cancelar orden */}
+                              {!isCompleted && !isCancelled && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCancelWorkOrder(wo)}
+                                  disabled={actionLoading}
+                                  className="p-1.5 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition cursor-pointer disabled:opacity-50 inline-flex items-center justify-center"
+                                  title="Cancelar orden"
+                                  aria-label="Cancelar orden"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              )}
 
-                            {!isCompleted && !isCancelled && (
-                              <button
-                                onClick={() => handleCancelWorkOrder(wo)}
-                                disabled={actionLoading}
-                                className="p-1 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded transition cursor-pointer disabled:opacity-50"
-                                title="Cancelar orden conservando el historial"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            )}
+                              {/* Editar orden */}
+                              {!isCompleted && !isCancelled && (
+                                <button
+                                  type="button"
+                                  onClick={() => openEditWorkOrderModal(wo)}
+                                  className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition cursor-pointer inline-flex items-center justify-center"
+                                  title="Editar orden"
+                                  aria-label="Editar orden"
+                                >
+                                  <Edit className="w-3.5 h-3.5" />
+                                </button>
+                              )}
 
-                            {/* Edit (only if not completed) */}
-                            {!isCompleted && !isCancelled && (
-                              <button
-                                onClick={() => openEditWorkOrderModal(wo)}
-                                className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded transition cursor-pointer"
-                                title="Editar orden"
-                              >
-                                <Edit className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-
-                            {/* Delete */}
-                            {!isCompleted && !isCancelled && (
-                              <button
-                                onClick={() => handleDeleteWorkOrder(wo)}
-                                className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition cursor-pointer"
-                                title="Eliminar orden"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
+                              {/* Eliminar orden */}
+                              {!isCompleted && !isCancelled && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteWorkOrder(wo)}
+                                  className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer inline-flex items-center justify-center"
+                                  title="Eliminar orden"
+                                  aria-label="Eliminar orden"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );

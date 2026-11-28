@@ -1058,18 +1058,22 @@ export default function CommissionsModule({
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateCommissionStatus(comm.id, "APROBADO")}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold cursor-pointer transition text-[11px] border border-emerald-200"
+                                  className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition cursor-pointer border border-emerald-200 inline-flex items-center justify-center"
+                                  title="Aprobar comisión"
+                                  aria-label="Aprobar comisión"
                                 >
-                                  Aprobar
+                                  <Check className="w-3.5 h-3.5" />
                                 </button>
                               )}
                               {comm.status === "APROBADO" && (
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateCommissionStatus(comm.id, "PAGADO")}
-                                  className="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold cursor-pointer transition text-[11px] border border-purple-200"
+                                  className="p-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 transition cursor-pointer border border-purple-200 inline-flex items-center justify-center"
+                                  title="Marcar como pagado"
+                                  aria-label="Marcar como pagado"
                                 >
-                                  Marcar Pagado
+                                  <DollarSign className="w-3.5 h-3.5" />
                                 </button>
                               )}
                             </div>

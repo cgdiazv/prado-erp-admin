@@ -723,9 +723,10 @@ export default function CustomerAgingReportModule({
                                 type="button"
                                 onClick={() => onNavigateToStatement(c.customerId || c.customerName)}
                                 title="Ver Estado de Cuenta individual"
-                                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold border border-slate-200 transition cursor-pointer"
+                                aria-label="Ver Estado de Cuenta individual"
+                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer inline-flex items-center justify-center"
                               >
-                                Estado
+                                <FileText className="w-3.5 h-3.5" />
                               </button>
                             )}
                             {onNavigateToPayment && (
@@ -733,9 +734,10 @@ export default function CustomerAgingReportModule({
                                 type="button"
                                 onClick={() => onNavigateToPayment(c.customerName)}
                                 title="Registrar Cobro"
-                                className="px-2.5 py-1 rounded-lg bg-[#fff7ed] hover:bg-[#ffedd5] text-[#1b426e] text-[11px] font-bold border border-[#fed7aa] transition cursor-pointer"
+                                aria-label="Registrar Cobro"
+                                className="p-1.5 rounded-lg bg-[#fff7ed] hover:bg-[#ffedd5] text-[#1b426e] border border-[#fed7aa] transition cursor-pointer inline-flex items-center justify-center"
                               >
-                                Cobrar
+                                <DollarSign className="w-3.5 h-3.5" />
                               </button>
                             )}
                           </div>

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Users, Factory, Package, Tag, Boxes, AlertCircle, Clock, CheckCircle2, ShieldAlert, Layers, Hash, BookOpen, Download, Upload, FileSpreadsheet, ArrowRight, ArrowLeft, RefreshCw, X, FileText, Calendar, CreditCard, Printer, Database, ArrowUpDown, FileUp, FolderOpen, HelpCircle, Receipt, Check, Trash2 } from "lucide-react";
+import { Users, Factory, Package, Tag, Boxes, AlertCircle, Clock, CheckCircle2, ShieldAlert, Layers, Hash, BookOpen, Download, Upload, FileSpreadsheet, ArrowRight, ArrowLeft, RefreshCw, X, FileText, Calendar, CreditCard, Printer, Database, ArrowUpDown, FileUp, FolderOpen, HelpCircle, Receipt, Check, Trash2, Undo2, Ban } from "lucide-react";
 import CajaChicaModule from "@/components/CajaChicaModule";
 import { getPlan, canAccessNav, getRequiredPlanForNav } from "@/lib/plans";
 import LockedFeatureGate from "@/components/LockedFeatureGate";
@@ -5744,21 +5744,22 @@ ${accountRowsHtml(equity)}
 
                   {/* Transactions Table */}
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-600">
-                      <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px] tracking-wider">
                         <tr>
                           <th className="py-3 px-4">Fecha</th>
-                          <th className="py-3 px-4">Descripción en Extracto Bancario</th>
+                          <th className="py-3 px-4 max-w-[220px]">Descripción</th>
                           <th className="py-3 px-4">Beneficiario / Pagador</th>
                           <th className="py-3 px-4 text-right">Cobrado (+)</th>
                           <th className="py-3 px-4 text-right">Pagado (-)</th>
-                          <th className="py-3 px-4">Cuenta Sugerida / Regla</th>
+                          <th className="py-3 px-4">Cuenta Sugerida</th>
+                          <th className="py-3 px-4">Regla Aplicada</th>
                           <th className="py-3 px-4 text-center">Acción</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {loading ? (
-                          <TableRowsSkeleton rows={6} cols={7} />
+                          <TableRowsSkeleton rows={6} cols={8} />
                         ) : (
                           <>
                             {bankTransactions
@@ -5768,35 +5769,34 @@ ${accountRowsHtml(equity)}
                               .map((tx) => {
                                 const matchedBank = connectedBanks.find((b) => b.id === (tx.bankAccountId || (tx as unknown as { bankId?: string }).bankId));
                                 return (
-                                  <tr key={tx.id} className="hover:bg-[#fff7ed]/40 transition">
-                                    <td className="py-3 px-4 font-medium text-slate-800 whitespace-nowrap">{tx.date}</td>
-                                    <td className="py-3 px-4">
-                                      <div className="font-semibold text-slate-900">{tx.description}</div>
-                                      <div className="text-[11px] text-slate-400">
-                                        {tx.bankAccount?.name || matchedBank?.name || "Banco"} ({tx.bankAccount?.accountNumber || matchedBank?.accountNumber || ""})
+                                  <tr key={tx.id} className="hover:bg-slate-50/80 transition text-slate-700">
+                                    <td className="py-3 px-4 whitespace-nowrap">{tx.date}</td>
+                                    <td className="py-3 px-4 max-w-[220px]">
+                                      <div className="truncate" title={tx.description}>
+                                        {tx.description}
                                       </div>
                                     </td>
-                                    <td className="py-3 px-4 font-medium text-slate-700">{tx.payee}</td>
-                                    <td className="py-3 px-4 text-right font-mono font-bold text-emerald-600">
-                                      {tx.type === "deposit" ? `+${formatCurrency(tx.amount)}` : "—"}
+                                    <td className="py-3 px-4">{tx.payee}</td>
+                                    <td className="py-3 px-4 text-right">
+                                      {tx.type === "deposit" ? `+${formatCurrency(tx.amount)}` : <span className="text-slate-400">—</span>}
                                     </td>
-                                    <td className="py-3 px-4 text-right font-mono font-bold text-slate-800">
-                                      {tx.type === "expense" ? `-${formatCurrency(tx.amount)}` : "—"}
-                                    </td>
-                                    <td className="py-3 px-4">
-                                      <div className="space-y-1">
-                                        <span className="font-medium text-slate-800 block">{tx.suggestedAccount}</span>
-                                        {tx.ruleApplied ? (
-                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                                            ⚡ {tx.ruleApplied}
-                                          </span>
-                                        ) : (
-                                          <span className="text-[10px] text-slate-400 italic">Sugerencia inteligente</span>
-                                        )}
-                                      </div>
+                                    <td className="py-3 px-4 text-right">
+                                      {tx.type === "expense" ? `-${formatCurrency(tx.amount)}` : <span className="text-slate-400">—</span>}
                                     </td>
                                     <td className="py-3 px-4">
-                                      <div className="flex items-center justify-center gap-2">
+                                      {tx.suggestedAccount}
+                                    </td>
+                                    <td className="py-3 px-4">
+                                      {tx.ruleApplied ? (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                                          ⚡ {tx.ruleApplied}
+                                        </span>
+                                      ) : (
+                                        <span className="text-[10px] text-slate-400">Sugerencia inteligente</span>
+                                      )}
+                                    </td>
+                                    <td className="py-3 px-4 text-center">
+                                      <div className="flex items-center justify-center gap-1.5">
                                         <button
                                           type="button"
                                           onClick={() => {
@@ -5806,9 +5806,11 @@ ${accountRowsHtml(equity)}
                                               `Transacción "${tx.description.slice(0, 28)}..." coincidente y registrada en DB.`
                                             );
                                           }}
-                                          className="px-3 py-1.5 rounded-lg bg-[#1b426e] hover:bg-[#143355] text-white font-semibold text-xs transition shadow-2xs cursor-pointer whitespace-nowrap"
+                                          className="p-1.5 rounded-lg bg-[#1b426e] hover:bg-[#143355] text-white transition shadow-2xs cursor-pointer inline-flex items-center justify-center"
+                                          title="Coincidir / Agregar transacción al libro"
+                                          aria-label="Coincidir o agregar"
                                         >
-                                          Coincidir / Agregar
+                                          <Check className="w-3.5 h-3.5" />
                                         </button>
                                         <button
                                           type="button"
@@ -5819,9 +5821,11 @@ ${accountRowsHtml(equity)}
                                               "Transacción excluida del feed bancario."
                                             );
                                           }}
-                                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-100 text-xs font-medium transition cursor-pointer"
+                                          className="p-1.5 rounded-lg border border-slate-200 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer inline-flex items-center justify-center"
+                                          title="Excluir transacción del feed"
+                                          aria-label="Excluir transacción"
                                         >
-                                          Excluir
+                                          <Ban className="w-3.5 h-3.5" />
                                         </button>
                                       </div>
                                     </td>
@@ -5831,7 +5835,7 @@ ${accountRowsHtml(equity)}
 
                             {bankTransactions.filter((t) => t.status === "porRevisar" && (selectedBankId === "all" || t.bankAccountId === selectedBankId || (t as unknown as { bankId?: string }).bankId === selectedBankId)).length === 0 && (
                               <tr>
-                                <td colSpan={7} className="py-12 text-center text-slate-400">
+                                <td colSpan={8} className="py-12 text-center text-slate-400">
                                   <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2 font-bold text-xl">
                                     ✓
                                   </div>
@@ -5858,11 +5862,11 @@ ${accountRowsHtml(equity)}
                     </span>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-600">
-                      <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px] tracking-wider">
                         <tr>
                           <th className="py-3 px-4">Fecha</th>
-                          <th className="py-3 px-4">Descripción</th>
+                          <th className="py-3 px-4 max-w-[220px]">Descripción</th>
                           <th className="py-3 px-4">Beneficiario</th>
                           <th className="py-3 px-4 text-right">Importe</th>
                           <th className="py-3 px-4">Cuenta Contable</th>
@@ -5874,16 +5878,20 @@ ${accountRowsHtml(equity)}
                         {bankTransactions
                           .filter((t) => t.status === "categorizadas")
                           .map((tx) => (
-                            <tr key={tx.id} className="hover:bg-slate-50/60 transition">
-                              <td className="py-3 px-4 text-slate-800 whitespace-nowrap">{tx.date}</td>
-                              <td className="py-3 px-4 font-semibold text-slate-900">{tx.description}</td>
-                              <td className="py-3 px-4 text-slate-700">{tx.payee}</td>
-                              <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                            <tr key={tx.id} className="hover:bg-slate-50/80 transition text-slate-700">
+                              <td className="py-3 px-4 whitespace-nowrap">{tx.date}</td>
+                              <td className="py-3 px-4 max-w-[220px]">
+                                <div className="truncate" title={tx.description}>
+                                  {tx.description}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4">{tx.payee}</td>
+                              <td className="py-3 px-4 text-right">
                                 {tx.type === "deposit" ? `+${formatCurrency(tx.amount)}` : `-${formatCurrency(tx.amount)}`}
                               </td>
-                              <td className="py-3 px-4 font-medium text-slate-800">{tx.suggestedAccount}</td>
+                              <td className="py-3 px-4">{tx.suggestedAccount}</td>
                               <td className="py-3 px-4 text-center">
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                                   ✓ Añadida al libro
                                 </span>
                               </td>
@@ -5897,9 +5905,11 @@ ${accountRowsHtml(equity)}
                                       "Transacción devuelta a 'Por revisar'."
                                     );
                                   }}
-                                  className="text-xs font-semibold text-[#1b426e] hover:underline cursor-pointer"
+                                  className="p-1.5 rounded-lg text-slate-500 hover:text-[#1b426e] hover:bg-slate-100 transition cursor-pointer inline-flex items-center justify-center"
+                                  title="Deshacer y devolver a 'Por revisar'"
+                                  aria-label="Deshacer transacción"
                                 >
-                                  Deshacer
+                                  <Undo2 className="w-3.5 h-3.5" />
                                 </button>
                               </td>
                             </tr>
@@ -5920,11 +5930,11 @@ ${accountRowsHtml(equity)}
                     </span>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-600">
-                      <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px] tracking-wider">
                         <tr>
                           <th className="py-3 px-4">Fecha</th>
-                          <th className="py-3 px-4">Descripción</th>
+                          <th className="py-3 px-4 max-w-[220px]">Descripción</th>
                           <th className="py-3 px-4 text-right">Importe</th>
                           <th className="py-3 px-4 text-center">Acción</th>
                         </tr>
@@ -5933,10 +5943,14 @@ ${accountRowsHtml(equity)}
                         {bankTransactions
                           .filter((t) => t.status === "excluidas")
                           .map((tx) => (
-                            <tr key={tx.id} className="hover:bg-slate-50/60 transition">
-                              <td className="py-3 px-4 text-slate-800">{tx.date}</td>
-                              <td className="py-3 px-4 font-semibold text-slate-900">{tx.description}</td>
-                              <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                            <tr key={tx.id} className="hover:bg-slate-50/80 transition text-slate-700">
+                              <td className="py-3 px-4">{tx.date}</td>
+                              <td className="py-3 px-4 max-w-[220px]">
+                                <div className="truncate" title={tx.description}>
+                                  {tx.description}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-right">
                                 {formatCurrency(tx.amount)}
                               </td>
                               <td className="py-3 px-4 text-center">
@@ -5949,9 +5963,11 @@ ${accountRowsHtml(equity)}
                                       "Transacción restaurada a 'Por revisar'."
                                     );
                                   }}
-                                  className="text-xs font-semibold text-[#1b426e] hover:underline cursor-pointer"
+                                  className="p-1.5 rounded-lg text-slate-500 hover:text-[#1b426e] hover:bg-slate-100 transition cursor-pointer inline-flex items-center justify-center"
+                                  title="Restaurar a 'Por revisar'"
+                                  aria-label="Restaurar transacción"
                                 >
-                                  Restaurar
+                                  <Undo2 className="w-3.5 h-3.5" />
                                 </button>
                               </td>
                             </tr>
@@ -6036,9 +6052,11 @@ ${accountRowsHtml(equity)}
                               <button
                                 type="button"
                                 onClick={() => handleDeleteRule(rule.id, rule.name)}
-                                className="text-xs text-red-600 hover:underline font-semibold cursor-pointer"
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer inline-flex items-center justify-center"
+                                title="Eliminar regla de automatización"
+                                aria-label="Eliminar regla"
                               >
-                                Eliminar
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </td>
                           </tr>

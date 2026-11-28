@@ -774,56 +774,49 @@ export default function SalesOrdersModule({
     switch (status) {
       case "BORRADOR":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
             Borrador
           </span>
         );
       case "CONFIRMADO":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-            <Check className="w-3 h-3 text-blue-600" />
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
             Confirmado
           </span>
         );
       case "EN_PREPARACION":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-            <Boxes className="w-3 h-3 text-amber-600 animate-pulse" />
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
             En Almacén
           </span>
         );
       case "DESPACHADO_PARCIAL":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
-            <Truck className="w-3 h-3 text-purple-600" />
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
             Despacho Parcial
           </span>
         );
       case "DESPACHADO":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-            <Truck className="w-3 h-3 text-indigo-600" />
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
             Despachado
           </span>
         );
       case "FACTURADO":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <FileCheck className="w-3 h-3 text-emerald-600" />
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
             Facturado
           </span>
         );
       case "CANCELADO":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-            <XCircle className="w-3 h-3 text-rose-600" />
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
             Cancelado
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
             {status}
           </span>
         );
@@ -1037,11 +1030,12 @@ export default function SalesOrdersModule({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/75 text-slate-500 font-bold tracking-wider uppercase text-[10px]">
-                  <th className="py-3 px-4">Pedido / O.C. Cliente</th>
+                  <th className="py-3 px-4">N.º Pedido</th>
+                  <th className="py-3 px-4">Cotización</th>
+                  <th className="py-3 px-4">O.C. Cliente</th>
                   <th className="py-3 px-4">Cliente</th>
                   <th className="py-3 px-4">Fecha Emisión</th>
                   <th className="py-3 px-4">Fecha Prometida</th>
-                  <th className="py-3 px-4">Almacén</th>
                   <th className="py-3 px-4 text-center">Ítems</th>
                   <th className="py-3 px-4 text-right">Total</th>
                   <th className="py-3 px-4 text-center">Estado</th>
@@ -1049,7 +1043,7 @@ export default function SalesOrdersModule({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
-                <TableRowsSkeleton rows={6} cols={9} />
+                <TableRowsSkeleton rows={6} cols={10} />
               </tbody>
             </table>
           </div>
@@ -1075,11 +1069,12 @@ export default function SalesOrdersModule({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/75 text-slate-500 font-bold tracking-wider uppercase text-[10px]">
-                  <th className="py-3 px-4">Pedido / O.C. Cliente</th>
+                  <th className="py-3 px-4">N.º Pedido</th>
+                  <th className="py-3 px-4">Cotización</th>
+                  <th className="py-3 px-4">O.C. Cliente</th>
                   <th className="py-3 px-4">Cliente</th>
                   <th className="py-3 px-4">Fecha Emisión</th>
                   <th className="py-3 px-4">Fecha Prometida</th>
-                  <th className="py-3 px-4">Almacén</th>
                   <th className="py-3 px-4 text-center">Ítems</th>
                   <th className="py-3 px-4 text-right">Total</th>
                   <th className="py-3 px-4 text-center">Estado</th>
@@ -1089,49 +1084,53 @@ export default function SalesOrdersModule({
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {filteredOrders.map((order) => (
                   <tr key={order.id} className="hover:bg-slate-50/80 transition group">
-                    {/* Pedido / O.C. Cliente */}
+                    {/* N.º Pedido */}
                     <td className="py-3.5 px-4 font-sans">
-                      <div className="flex flex-col items-start gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedOrder(order);
-                            handleOpenEdit(order);
-                          }}
-                          className="font-bold text-slate-900 hover:underline text-left cursor-pointer hover:text-[#1b426e] transition whitespace-nowrap"
-                          title="Ver y editar pedido de venta"
-                        >
-                          {order.orderNumber}
-                        </button>
-                        {order.quoteNumber && (
-                          <span className="inline-block text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 font-medium whitespace-nowrap">
-                            Cot: {order.quoteNumber}
-                          </span>
-                        )}
-                        {order.customerPoNumber ? (
-                          <span className="text-[11px] font-semibold text-orange-600 flex items-center gap-1">
-                            <span>O.C.:</span> {order.customerPoNumber}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-slate-400 italic block">Sin O.C. cliente</span>
-                        )}
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedOrder(order);
+                          handleOpenEdit(order);
+                        }}
+                        className="font-bold text-slate-900 hover:underline text-left cursor-pointer hover:text-[#1b426e] transition whitespace-nowrap"
+                        title="Ver y editar pedido de venta"
+                      >
+                        {order.orderNumber}
+                      </button>
+                    </td>
+
+                    {/* Cotización */}
+                    <td className="py-3.5 px-4 font-sans">
+                      {order.quoteNumber ? (
+                        <span className="text-slate-700 font-medium whitespace-nowrap">
+                          {order.quoteNumber}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+
+                    {/* O.C. Cliente */}
+                    <td className="py-3.5 px-4 font-sans">
+                      {order.customerPoNumber ? (
+                        <span className="text-xs font-semibold text-orange-600">
+                          {order.customerPoNumber}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
                     </td>
 
                     {/* Cliente */}
                     <td className="py-3.5 px-4">
                       <div className="font-semibold text-slate-900">{order.customerName}</div>
-                      {order.customerRtn && (
-                        <span className="text-[10px] text-slate-400 block font-mono">RTN: {order.customerRtn}</span>
-                      )}
                     </td>
 
                     {/* Fechas */}
                     <td className="py-3.5 px-4 text-slate-600 whitespace-nowrap">{order.orderDate}</td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       {order.expectedDeliveryDate ? (
-                        <span className="font-medium text-slate-800 flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-slate-400" />
+                        <span className="font-medium text-slate-800">
                           {order.expectedDeliveryDate}
                         </span>
                       ) : (
@@ -1139,24 +1138,14 @@ export default function SalesOrdersModule({
                       )}
                     </td>
 
-                    {/* Almacén */}
-                    <td className="py-3.5 px-4 text-slate-600">
-                      <span className="truncate max-w-[140px] block" title={order.warehouse}>
-                        {order.warehouse}
-                      </span>
-                    </td>
-
                     {/* Ítems */}
-                    <td className="py-3.5 px-4 text-center">
-                      <span className="px-2 py-0.5 rounded-md bg-slate-100 font-bold text-slate-700 text-[11px]">
-                        {order.items.length}
-                      </span>
+                    <td className="py-3.5 px-4 text-center text-slate-700">
+                      {order.items.length}
                     </td>
 
                     {/* Total */}
-                    <td className="py-3.5 px-4 text-right font-black text-slate-900 font-mono">
-                      {getCurrencySymbol(order.currency)}{order.total.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
-                      <span className="text-[10px] font-normal text-slate-500">{order.currency || effectiveCurrencyCode}</span>
+                    <td className="py-3.5 px-4 text-right font-bold text-slate-900">
+                      {getCurrencySymbol(order.currency)} {order.total.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
 
                     {/* Estado */}

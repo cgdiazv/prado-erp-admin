@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { CreditDebitNote, Customer, Vendor, CompanySettings } from "@/types/dashboard";
-import { CheckCircle2, FileText, Search, Printer, Pencil, Trash2, ChevronLeft } from "lucide-react";
+import { CheckCircle2, FileText, Search, Printer, Pencil, Trash2, ChevronLeft, MoreVertical } from "lucide-react";
 
 export interface CreditDebitNotesModuleProps {
   creditDebitNotes: CreditDebitNote[];
@@ -49,6 +49,28 @@ export default function CreditDebitNotesModule({
   const [noteLoading, setNoteLoading] = useState(false);
   const [noteError, setNoteError] = useState("");
   const [noteSuccess, setNoteSuccess] = useState("");
+  const [openActionDropdownId, setOpenActionDropdownId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openActionDropdownId) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest("[data-action-dropdown]")) {
+        setOpenActionDropdownId(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenActionDropdownId(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openActionDropdownId]);
 
   // Resolver la moneda seleccionada en configuración (con fallback a localStorage y USD)
   const { effectiveCurrencySymbol, effectiveCurrencyCode } = useMemo(() => {
@@ -213,7 +235,8 @@ export default function CreditDebitNotesModule({
         note.noteNumber.toLowerCase().includes(q) ||
         note.entityName.toLowerCase().includes(q) ||
         (note.targetDocNum && note.targetDocNum.toLowerCase().includes(q)) ||
-        note.reason.toLowerCase().includes(q);
+        note.reason.toLowerCase().includes(q) ||
+        (note.notes && note.notes.toLowerCase().includes(q));
 
       const matchesFilter =
         notasFilter === "TODAS" ||
@@ -543,7 +566,7 @@ export default function CreditDebitNotesModule({
                 <div className="relative w-full md:w-80">
                   <input
                     type="text"
-                    placeholder="Buscar por N.º nota, cliente, factura o motivo..."
+                    placeholder="Buscar por N.º nota, cliente, factura, motivo o concepto..."
                     value={notasSearch}
                     onChange={(e) => setNotasSearch(e.target.value)}
                     className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#1b426e] text-slate-900"
@@ -556,19 +579,18 @@ export default function CreditDebitNotesModule({
 
               {/* Master Credit / Debit Notes Table */}
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-h-[260px]">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold uppercase tracking-wider">
                       <tr>
                         <th className="p-3.5">N° Documento</th>
+                        <th className="p-3.5">Fecha</th>
                         <th className="p-3.5">Tipo</th>
                         <th className="p-3.5">Beneficiario / Entidad</th>
-                        <th className="p-3.5">Doc. Afectado</th>
-                        <th className="p-3.5">Motivo / Concepto</th>
-                        <th className="p-3.5">Fecha</th>
+                        <th className="p-3.5">Motivo</th>
                         <th className="p-3.5 text-right">Monto Total</th>
                         <th className="p-3.5 text-center">Estado</th>
-                        <th className="p-3.5 text-right">Acción</th>
+                        <th className="p-3.5 text-right">Acciones</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -577,16 +599,17 @@ export default function CreditDebitNotesModule({
                           <td className="p-3.5 font-mono font-bold text-slate-900">
                             {note.noteNumber}
                           </td>
+                          <td className="p-3.5 text-slate-500 font-mono whitespace-nowrap">
+                            {note.issueDate}
+                          </td>
                           <td className="p-3.5">
                             {note.type === "CREDIT" ? (
-                              <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold inline-flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                <span>Crédito</span>
+                              <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold inline-flex items-center">
+                                Crédito
                               </span>
                             ) : (
-                              <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold inline-flex items-center gap-1">
-                                <FileText className="w-3 h-3 text-blue-600" />
-                                <span>Débito</span>
+                              <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold inline-flex items-center">
+                                Débito
                               </span>
                             )}
                           </td>
@@ -596,18 +619,13 @@ export default function CreditDebitNotesModule({
                               {note.entityType === "CUSTOMER" ? "Cliente" : "Proveedor"}
                             </span>
                           </td>
-                          <td className="p-3.5 font-mono font-semibold text-slate-700">
-                            {note.targetDocNum || "—"}
-                          </td>
-                          <td className="p-3.5 text-slate-600 font-medium">
-                            {note.reason}
-                          </td>
-                          <td className="p-3.5 text-slate-500 font-mono">
-                            {note.issueDate}
+                          <td className="p-3.5 text-slate-700 font-medium max-w-[170px]">
+                            <span className="block truncate" title={note.reason}>
+                              {note.reason}
+                            </span>
                           </td>
                           <td className="p-3.5 text-right font-bold text-slate-900 text-sm">
-                            {getNoteCurrency(note).symbol}{note.total.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
-                            <span className="text-[11px] font-semibold text-slate-500">{getNoteCurrency(note).code}</span>
+                            {getNoteCurrency(note).symbol} {note.total.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </td>
                           <td className="p-3.5 text-center">
                             {note.status === "APLICADA" && (
@@ -627,41 +645,62 @@ export default function CreditDebitNotesModule({
                             )}
                           </td>
                           <td className="p-3.5 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                            <div className="relative inline-block text-left" data-action-dropdown>
                               <button
                                 type="button"
-                                onClick={() => handlePrintNote(note)}
-                                className="p-1.5 rounded-lg text-slate-500 hover:text-[#1b426e] transition cursor-pointer inline-flex items-center justify-center"
-                                title="Imprimir comprobante PDF"
-                                aria-label="Imprimir comprobante PDF"
+                                onClick={() => setOpenActionDropdownId(openActionDropdownId === note.id ? null : note.id)}
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer inline-flex items-center justify-center"
+                                title="Opciones"
+                                aria-label="Opciones"
                               >
-                                <Printer className="w-3.5 h-3.5" />
+                                <MoreVertical className="w-4 h-4" />
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => openEditNoteModal(note)}
-                                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition cursor-pointer inline-flex items-center justify-center"
-                                title="Editar nota"
-                                aria-label="Editar nota"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteNote(note.id, note.noteNumber)}
-                                className="p-1.5 rounded-lg text-red-600 hover:text-red-700 transition cursor-pointer inline-flex items-center justify-center"
-                                title="Eliminar nota"
-                                aria-label="Eliminar nota"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+
+                              {openActionDropdownId === note.id && (
+                                <div className="absolute right-0 mt-1 w-36 bg-white rounded-xl shadow-lg border border-slate-200 py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenActionDropdownId(null);
+                                      handlePrintNote(note);
+                                    }}
+                                    className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition cursor-pointer"
+                                  >
+                                    <Printer className="w-3.5 h-3.5 text-slate-500" />
+                                    <span>Imprimir PDF</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenActionDropdownId(null);
+                                      openEditNoteModal(note);
+                                    }}
+                                    className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition cursor-pointer"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                                    <span>Editar Nota</span>
+                                  </button>
+                                  <div className="border-t border-slate-100 my-1"></div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenActionDropdownId(null);
+                                      handleDeleteNote(note.id, note.noteNumber);
+                                    }}
+                                    className="w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 transition cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5 text-red-600" />
+                                    <span>Eliminar</span>
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           </td>
                         </tr>
                       ))}
                       {filteredCreditDebitNotes.length === 0 && (
                         <tr>
-                          <td colSpan={9} className="p-8 text-center text-slate-400">
+                          <td colSpan={8} className="p-8 text-center text-slate-400">
                             No se encontraron notas de crédito o débito registradas.
                           </td>
                         </tr>
@@ -927,7 +966,7 @@ export default function CreditDebitNotesModule({
               {/* Reason / Motivo, Issue Date & Moneda */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Motivo / Concepto del Ajuste *</label>
+                  <label className="block font-bold text-slate-700 mb-1">Motivo del Ajuste *</label>
                   <select
                     value={noteForm.reason}
                     onChange={(e) => setNoteForm({ ...noteForm, reason: e.target.value })}
@@ -1013,9 +1052,9 @@ export default function CreditDebitNotesModule({
                 </div>
               </div>
 
-              {/* Notes / Comentarios */}
+              {/* Notes / Concepto */}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Notas / Observaciones del Ajuste</label>
+                <label className="block font-bold text-slate-700 mb-1">Concepto / Observaciones del Ajuste</label>
                 <textarea
                   rows={2}
                   value={noteForm.notes || ""}

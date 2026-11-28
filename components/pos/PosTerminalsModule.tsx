@@ -193,7 +193,7 @@ export default function PosTerminalsModule({ onBack }: Props) {
                 {terminals.map((terminal, index) => (
                   <tr key={`${terminal}-${index}`} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3 font-semibold text-slate-800">{terminal}</td>
-                    <td className="space-x-3 px-4 py-3 text-right whitespace-nowrap">
+                    <td className="space-x-1.5 px-4 py-3 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => {
@@ -203,19 +203,21 @@ export default function PosTerminalsModule({ onBack }: Props) {
                           setNotice("");
                         }}
                         disabled={saving}
-                        className="inline-flex items-center gap-1 font-semibold text-[#1b426e] hover:underline disabled:opacity-50"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-[#1b426e] hover:bg-slate-100 transition cursor-pointer disabled:opacity-50 inline-flex items-center justify-center"
+                        title="Editar terminal"
+                        aria-label="Editar terminal"
                       >
                         <Pencil className="h-3.5 w-3.5" />
-                        Editar
                       </button>
                       <button
                         type="button"
                         onClick={() => removeTerminal(index)}
                         disabled={saving}
-                        className="inline-flex items-center gap-1 font-semibold text-red-600 hover:underline disabled:opacity-50"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer disabled:opacity-50 inline-flex items-center justify-center"
+                        title="Eliminar terminal"
+                        aria-label="Eliminar terminal"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        Eliminar
                       </button>
                     </td>
                   </tr>

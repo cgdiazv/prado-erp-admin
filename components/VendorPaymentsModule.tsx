@@ -23,6 +23,7 @@ import {
   Layers,
   ChevronDown,
   BookOpen,
+  MoreVertical,
 } from "lucide-react";
 
 export interface VendorPaymentLineItem {
@@ -120,6 +121,7 @@ export default function VendorPaymentsModule({
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>("ALL");
   const [dateFromFilter, setDateFromFilter] = useState("");
   const [dateToFilter, setDateToFilter] = useState("");
+  const [openPaymentActionDropdownId, setOpenPaymentActionDropdownId] = useState<string | null>(null);
 
   // New Payment Page state (Full page view mode like Crear Factura & Crear Cotización)
   const [showCreatePage, setShowCreatePage] = useState(false);
@@ -236,6 +238,28 @@ export default function VendorPaymentsModule({
       onAutoOpenCreateConsumed?.();
     }
   }, [autoOpenCreate, initialVendorFilter]);
+
+  // Click outside and escape listener for table row payment action dropdown
+  useEffect(() => {
+    if (!openPaymentActionDropdownId) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest("[data-payment-action-dropdown]")) {
+        setOpenPaymentActionDropdownId(null);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenPaymentActionDropdownId(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openPaymentActionDropdownId]);
 
   // Load pending invoices for selected vendor in Create Page
   const loadVendorPendingInvoices = async (vName: string) => {
@@ -808,20 +832,21 @@ export default function VendorPaymentsModule({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
-                  <th className="py-3.5 px-4">N° Comprobante</th>
-                  <th className="py-3.5 px-4">Fecha</th>
-                  <th className="py-3.5 px-4">Proveedor</th>
-                  <th className="py-3.5 px-4">Método &amp; Ref.</th>
-                  <th className="py-3.5 px-4">Cuenta de Pago</th>
-                  <th className="py-3.5 px-4">Facturas Aplicadas</th>
-                  <th className="py-3.5 px-4 text-right">Monto Pagado</th>
-                  <th className="py-3.5 px-4 text-center">Estado</th>
-                  <th className="py-3.5 px-4 text-right">Acciones</th>
+                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px] tracking-wider">
+                  <th className="py-3 px-4">N° Comprobante</th>
+                  <th className="py-3 px-4">Fecha</th>
+                  <th className="py-3 px-4">Proveedor</th>
+                  <th className="py-3 px-4">Método</th>
+                  <th className="py-3 px-4">Referencia</th>
+                  <th className="py-3 px-4">Cuenta de Pago</th>
+                  <th className="py-3 px-4">Facturas Aplicadas</th>
+                  <th className="py-3 px-4 text-right">Monto Pagado</th>
+                  <th className="py-3 px-4 text-center">Estado</th>
+                  <th className="py-3 px-4 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                <TableRowsSkeleton rows={6} cols={9} />
+                <TableRowsSkeleton rows={6} cols={10} />
               </tbody>
             </table>
           </div>
@@ -844,19 +869,20 @@ export default function VendorPaymentsModule({
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto min-h-[260px]">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
-                  <th className="py-3.5 px-4">N° Comprobante</th>
-                  <th className="py-3.5 px-4">Fecha</th>
-                  <th className="py-3.5 px-4">Proveedor</th>
-                  <th className="py-3.5 px-4">Método &amp; Ref.</th>
-                  <th className="py-3.5 px-4">Cuenta de Pago</th>
-                  <th className="py-3.5 px-4">Facturas Aplicadas</th>
-                  <th className="py-3.5 px-4 text-right">Monto Pagado</th>
-                  <th className="py-3.5 px-4 text-center">Estado</th>
-                  <th className="py-3.5 px-4 text-center">Acciones</th>
+                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px] tracking-wider">
+                  <th className="py-3 px-4">N° Comprobante</th>
+                  <th className="py-3 px-4">Fecha</th>
+                  <th className="py-3 px-4">Proveedor</th>
+                  <th className="py-3 px-4">Método</th>
+                  <th className="py-3 px-4">Referencia</th>
+                  <th className="py-3 px-4">Cuenta de Pago</th>
+                  <th className="py-3 px-4">Facturas Aplicadas</th>
+                  <th className="py-3 px-4 text-right">Monto Pagado</th>
+                  <th className="py-3 px-4 text-center">Estado</th>
+                  <th className="py-3 px-4 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -865,104 +891,123 @@ export default function VendorPaymentsModule({
                   return (
                     <tr
                       key={p.id}
-                      className={`transition ${isVoid ? "bg-rose-50/20 opacity-60" : "hover:bg-slate-50/80"}`}
+                      className="hover:bg-slate-50/80 transition"
                     >
                       {/* Correlativo */}
-                      <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
-                        <span className="font-mono text-xs">{p.paymentNumber}</span>
+                      <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
+                        {p.paymentNumber}
                       </td>
 
                       {/* Fecha */}
-                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                      <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
                         {p.paymentDate}
                       </td>
 
                       {/* Proveedor */}
-                      <td className="py-3 px-4 font-medium text-slate-800">
-                        <div>{p.vendorName}</div>
-                        {p.vendor?.macolaCode && (
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            Código: {p.vendor.macolaCode}
-                          </span>
-                        )}
+                      <td className="py-3 px-4 text-slate-700">
+                        {p.vendorName}
                       </td>
 
-                      {/* Método y Ref */}
-                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
-                        <div className="font-medium text-slate-800">{p.paymentMethod}</div>
-                        {p.referenceNumber && (
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            Ref: {p.referenceNumber}
-                          </span>
-                        )}
+                      {/* Método */}
+                      <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
+                        {p.paymentMethod}
+                      </td>
+
+                      {/* Referencia */}
+                      <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
+                        {p.referenceNumber || <span className="text-slate-400">—</span>}
                       </td>
 
                       {/* Cuenta de egreso */}
-                      <td className="py-3 px-4 text-slate-600">
-                        <div className="max-w-[180px] truncate text-[11px]" title={p.paidAccount}>
+                      <td className="py-3 px-4 text-slate-700">
+                        <div className="max-w-[180px] truncate" title={p.paidAccount}>
                           {p.paidAccount}
                         </div>
                       </td>
 
                       {/* Facturas aplicadas */}
-                      <td className="py-3 px-4">
-                        <div className="flex flex-wrap gap-1 max-w-[200px]">
-                          {p.lines.map((l) => (
-                            <span
-                              key={l.id}
-                              className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-mono text-slate-700"
-                              title={`Abonado: $${l.amountPaid.toFixed(2)} | Restante: $${l.balanceRemaining.toFixed(2)}`}
-                            >
-                              {l.invoiceNumber}
-                            </span>
-                          ))}
-                        </div>
+                      <td className="py-3 px-4 text-slate-700">
+                        {p.lines.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5 max-w-[220px]">
+                            {p.lines.map((l, idx) => (
+                              <span
+                                key={l.id}
+                                className="text-slate-700"
+                                title={`Abonado: $${l.amountPaid.toFixed(2)} | Restante: $${l.balanceRemaining.toFixed(2)}`}
+                              >
+                                {l.invoiceNumber}{idx < p.lines.length - 1 ? "," : ""}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
                       </td>
 
                       {/* Monto pagado */}
-                      <td className="py-3 px-4 text-right font-bold text-slate-900 whitespace-nowrap">
-                        <span className={isVoid ? "line-through text-slate-400" : "text-emerald-700"}>
+                      <td className="py-3 px-4 text-right font-medium text-slate-700 whitespace-nowrap">
+                        <span className={isVoid ? "line-through text-slate-400" : ""}>
                           {formatCurrency(p.amount, p.currency)}
                         </span>
                       </td>
 
                       {/* Estado */}
                       <td className="py-3 px-4 text-center whitespace-nowrap">
-                        {isVoid ? (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                            ANULADO
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            APLICADO
-                          </span>
-                        )}
+                        <span
+                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${
+                            isVoid
+                              ? "bg-rose-50 text-rose-700 border-rose-200"
+                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          }`}
+                        >
+                          {isVoid ? "Anulado" : "Aplicado"}
+                        </span>
                       </td>
 
                       {/* Acciones */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1">
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="relative inline-block text-left" data-payment-action-dropdown>
                           <button
                             type="button"
-                            onClick={() => setActiveVoucher(p)}
-                            title="Ver / Imprimir Comprobante de Egreso"
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition cursor-pointer inline-flex items-center justify-center"
+                            onClick={() => setOpenPaymentActionDropdownId(openPaymentActionDropdownId === p.id ? null : p.id)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer inline-flex items-center justify-center"
+                            title="Opciones"
+                            aria-label="Opciones"
                           >
-                            <Printer className="w-3.5 h-3.5" />
+                            <MoreVertical className="w-4 h-4" />
                           </button>
 
-                          {!isVoid && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPaymentToVoid(p);
-                                setVoidReason("");
-                              }}
-                              title="Anular pago y revertir facturas"
-                              className="p-1.5 rounded-lg text-rose-600 hover:text-rose-800 transition cursor-pointer inline-flex items-center justify-center"
-                            >
-                              <Ban className="w-3.5 h-3.5" />
-                            </button>
+                          {openPaymentActionDropdownId === p.id && (
+                            <div className="absolute right-0 mt-1 w-44 bg-white rounded-xl shadow-lg border border-slate-200 py-1 z-50 animate-in fade-in zoom-in-95 duration-100 text-left">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenPaymentActionDropdownId(null);
+                                  setActiveVoucher(p);
+                                }}
+                                className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition cursor-pointer"
+                              >
+                                <Printer className="w-3.5 h-3.5 text-slate-500" />
+                                <span>Ver / Imprimir</span>
+                              </button>
+                              {!isVoid && (
+                                <>
+                                  <div className="border-t border-slate-100 my-1"></div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenPaymentActionDropdownId(null);
+                                      setPaymentToVoid(p);
+                                      setVoidReason("");
+                                    }}
+                                    className="w-full text-left px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 transition cursor-pointer"
+                                  >
+                                    <Ban className="w-3.5 h-3.5 text-rose-600" />
+                                    <span>Anular Pago</span>
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           )}
                         </div>
                       </td>

@@ -1535,7 +1535,7 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                                 className="hover:underline text-left cursor-pointer hover:text-[#1b426e] transition font-bold"
                                 title="Ver y editar factura"
                               >
-                                #{fact.num}
+                                {fact.num}
                               </button>
                             </td>
                             <td className="py-3.5 px-4 font-sans text-slate-600">{fact.date}</td>
@@ -1551,8 +1551,7 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                             </td>
                             <td className="py-3.5 px-4 font-sans text-xs text-slate-700">
                               {fact.salesRepName ? (
-                                <span className="inline-flex items-center gap-1 font-medium text-slate-800">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                                <span className="font-medium text-slate-800">
                                   {fact.salesRepName}
                                 </span>
                               ) : (
@@ -1561,11 +1560,11 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                             </td>
                             <td className="py-3.5 px-4 font-sans text-slate-500">{fact.due}</td>
                             <td className="py-3.5 px-4 text-right font-bold text-slate-900">
-                              {getInvoiceCurrency(fact).symbol}{fact.total.toLocaleString("es-HN", { minimumFractionDigits: 2 })} {getInvoiceCurrency(fact).code}
+                              {getInvoiceCurrency(fact).symbol} {fact.total.toLocaleString("es-HN", { minimumFractionDigits: 2 })}
                             </td>
                             <td className="py-3.5 px-4 text-center font-sans">
                               <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
                                   fact.status === "Cobrada" || fact.status === "Pagada"
                                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                     : fact.status === "Anulada"
@@ -1573,15 +1572,6 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                                     : "bg-amber-50 text-amber-700 border-amber-200"
                                 }`}
                               >
-                                <span
-                                  className={`w-1.5 h-1.5 rounded-full ${
-                                    fact.status === "Cobrada" || fact.status === "Pagada"
-                                      ? "bg-emerald-500"
-                                      : fact.status === "Anulada"
-                                      ? "bg-rose-500"
-                                      : "bg-amber-500 animate-pulse"
-                                  }`}
-                                />
                                 <span>{fact.status === "Cobrada" || fact.status === "Pagada" ? "Cobrada" : fact.status === "Anulada" ? "Anulada" : "Pendiente"}</span>
                               </span>
                             </td>

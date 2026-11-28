@@ -1231,9 +1231,11 @@ export default function BankReconciliationModule({
                           setSelectedBankId(rec.bankAccountId);
                           setShowReportModal(true);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-[11px] transition cursor-pointer"
+                        className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 transition cursor-pointer border border-blue-200 inline-flex items-center justify-center"
+                        title="Ver Cédula de Conciliación"
+                        aria-label="Ver Cédula de Conciliación"
                       >
-                        Ver Cédula
+                        <FileSpreadsheet className="w-4 h-4" />
                       </button>
                     </td>
                   </tr>
