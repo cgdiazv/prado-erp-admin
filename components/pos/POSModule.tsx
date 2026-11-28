@@ -217,6 +217,15 @@ export default function POSModule({
       setTimeout(() => {
         customerSearchInputRef.current?.focus();
       }, 50);
+
+      const handleEscape = (e: KeyboardEvent) => {
+        if (e.key === "Escape") {
+          setShowCustomerModal(false);
+          setIsCreatingCustomer(false);
+        }
+      };
+      window.addEventListener("keydown", handleEscape);
+      return () => window.removeEventListener("keydown", handleEscape);
     }
   }, [showCustomerModal]);
 
@@ -1439,59 +1448,70 @@ export default function POSModule({
                     </div>
                     {(() => {
                       const prod = inventory.find((p) => p.id === item.productId);
-                      if (!prod || (!prod.price2 && !prod.price3 && !prod.price4)) return null;
-                      const currentTier = item.selectedTier || "P1";
+                      if (!prod) return null;
+                      const p1 = Number(prod.price || 0);
+                      const p2 = prod.price2 != null && prod.price2 > 0 ? Number(prod.price2) : null;
+                      const p3 = prod.price3 != null && prod.price3 > 0 ? Number(prod.price3) : null;
+                      const p4 = prod.price4 != null && prod.price4 > 0 ? Number(prod.price4) : null;
+                      const currentPrice = Number(item.price || 0);
+
+                      let selectedVal = "custom";
+                      if (item.selectedTier === "P1" || (!item.selectedTier && currentPrice === p1)) selectedVal = "P1";
+                      else if (item.selectedTier === "P2" || (p2 !== null && currentPrice === p2)) selectedVal = "P2";
+                      else if (item.selectedTier === "P3" || (p3 !== null && currentPrice === p3)) selectedVal = "P3";
+                      else if (item.selectedTier === "P4" || (p4 !== null && currentPrice === p4)) selectedVal = "P4";
+
                       return (
-                        <div className="flex items-center gap-1 mt-1 text-[10px] font-sans">
-                          <span className="text-slate-400 font-medium">Nivel:</span>
-                          <button
-                            type="button"
-                            onClick={() => handleSelectPriceTier(item.id, "P1")}
-                            className={`px-1.5 py-0.5 rounded font-bold transition cursor-pointer ${
-                              currentTier === "P1" ? "bg-[#1b426e] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                            }`}
-                            title={`P1 General: ${formatCurrency(prod.price)}`}
+                        <div className="flex items-center gap-1.5 mt-1.5">
+                          <select
+                            value={selectedVal}
+                            onChange={(e) => {
+                              const val = e.target.value as "P1" | "P2" | "P3" | "P4";
+                              handleSelectPriceTier(item.id, val);
+                            }}
+                            className="w-full min-w-[135px] max-w-[180px] px-2 py-1 text-[11px] rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-[#1b426e] cursor-pointer shadow-2xs"
                           >
-                            P1
-                          </button>
-                          {prod.price2 && prod.price2 > 0 ? (
-                            <button
-                              type="button"
-                              onClick={() => handleSelectPriceTier(item.id, "P2")}
-                              className={`px-1.5 py-0.5 rounded font-bold transition cursor-pointer ${
-                                currentTier === "P2" ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                              }`}
-                              title={`P2 Mayorista: ${formatCurrency(prod.price2)}`}
-                            >
-                              P2
-                            </button>
-                          ) : null}
-                          {prod.price3 && prod.price3 > 0 ? (
-                            <button
-                              type="button"
-                              onClick={() => handleSelectPriceTier(item.id, "P3")}
-                              className={`px-1.5 py-0.5 rounded font-bold transition cursor-pointer ${
-                                currentTier === "P3" ? "bg-amber-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                              }`}
-                              title={`P3 Especial: ${formatCurrency(prod.price3)}`}
-                            >
-                              P3
-                            </button>
-                          ) : null}
-                          {prod.price4 && prod.price4 > 0 ? (
-                            <button
-                              type="button"
-                              onClick={() => handleSelectPriceTier(item.id, "P4")}
-                              className={`px-1.5 py-0.5 rounded font-bold transition cursor-pointer ${
-                                currentTier === "P4" ? "bg-purple-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                              }`}
-                              title={`P4 Alterno: ${formatCurrency(prod.price4)}`}
-                            >
-                              P4
-                            </button>
-                          ) : null}
+                            <option value="P1">
+                              Precio 1: {formatCurrency(p1)}
+                            </option>
+                            {p2 !== null ? (
+                              <option value="P2">
+                                Precio 2: {formatCurrency(p2)}
+                              </option>
+                            ) : (
+                              <option value="P2" disabled>
+                                Precio 2 (No asignado)
+                              </option>
+                            )}
+                            {p3 !== null ? (
+                              <option value="P3">
+                                Precio 3: {formatCurrency(p3)}
+                              </option>
+                            ) : (
+                              <option value="P3" disabled>
+                                Precio 3 (No asignado)
+                              </option>
+                            )}
+                            {p4 !== null ? (
+                              <option value="P4">
+                                Precio 4: {formatCurrency(p4)}
+                              </option>
+                            ) : (
+                              <option value="P4" disabled>
+                                Precio 4 (No asignado)
+                              </option>
+                            )}
+                            {selectedVal === "custom" && (
+                              <option value="custom">
+                                Personalizado: {formatCurrency(currentPrice)}
+                              </option>
+                            )}
+                          </select>
                           {prod.autoTierPricing && (
-                            <span className="ml-1 text-[9px] text-blue-600 font-bold bg-blue-50 px-1 py-0.2 rounded border border-blue-200" title="Escala de precios automática por volumen activa">
+                            <span
+                              className="px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase bg-blue-100 text-[#1b426e] rounded border border-blue-200 shrink-0"
+                              title="Precios escalonados automáticos activos según cantidad"
+                            >
                               Auto
                             </span>
                           )}
@@ -1699,53 +1719,97 @@ export default function POSModule({
               {/* Cash Tendering & Change Calculator */}
               {paymentMethod === "EFECTIVO" && (
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                    <div className="min-w-0 flex-1">
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Monto Recibido del Cliente
-                      </label>
+                  {/* Fila Superior: Monto Recibido (Izq) y Cambio a Entregar (Der) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-xs font-semibold text-slate-700">
+                          Monto Recibido
+                        </label>
+                        {amountReceived && (
+                          <button
+                            type="button"
+                            onClick={() => setAmountReceived("")}
+                            className="text-[11px] font-semibold text-rose-600 hover:text-rose-800 transition cursor-pointer"
+                          >
+                            Limpiar
+                          </button>
+                        )}
+                      </div>
                       <input
                         type="number"
                         step="any"
+                        placeholder="0.00"
                         value={amountReceived}
                         onChange={(e) => setAmountReceived(e.target.value)}
-                        className="w-full text-lg font-mono font-bold rounded-xl px-3.5 py-2 bg-white border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="w-full text-lg font-mono font-bold rounded-xl px-3.5 py-2 bg-white border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
                       />
                     </div>
-                    {/* Quick Bill Denominations */}
-                    <div className="min-w-0 flex-[1.5]">
-                      <div className="text-[11px] font-semibold text-slate-500 mb-1">
-                        Sugerencias de billetes rápidos:
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-xs font-semibold text-slate-700">
+                          Cambio a Entregar
+                        </label>
                       </div>
-                      <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1">
-                        {quickCashOptions.map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => setAmountReceived(opt.toString())}
-                            className="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-mono font-semibold text-slate-800 transition cursor-pointer shadow-2xs"
-                          >
-                            {opt === cartTotals.total ? `Exacto (${formatCurrency(opt)})` : formatCurrency(opt)}
-                          </button>
-                        ))}
+                      <div className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 shadow-2xs flex items-center min-h-[46px]">
+                        <span
+                          className={`font-bold font-mono leading-tight truncate ${
+                            !amountReceived || parseFloat(amountReceived) < cartTotals.total
+                              ? "text-rose-500 text-xs font-semibold"
+                              : "text-emerald-600 text-lg sm:text-xl"
+                          }`}
+                        >
+                          {!amountReceived
+                            ? "Esperando monto..."
+                            : parseFloat(amountReceived) < cartTotals.total
+                            ? "Monto insuficiente"
+                            : formatCurrency(changeDue)}
+                        </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Change Due Display */}
-                  <div className="p-3 rounded-lg bg-white border border-slate-200 flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-700">Cambio a Entregar:</span>
-                    <span
-                      className={`text-xl font-bold font-mono ${
-                        parseFloat(amountReceived) < cartTotals.total
-                          ? "text-rose-600"
-                          : "text-emerald-600"
-                      }`}
-                    >
-                      {parseFloat(amountReceived) < cartTotals.total
-                        ? "Monto insuficiente"
-                        : formatCurrency(changeDue)}
-                    </span>
+                  {/* Quick Bill Denominations Grid (no horizontal scroll, wraps cleanly) */}
+                  <div>
+                    <div className="text-[11px] font-semibold text-slate-500 mb-1.5">
+                      Sugerencias de billetes rápidos:
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {quickCashOptions.map((opt) => {
+                        const isExact = opt === cartTotals.total;
+                        const isSelected = amountReceived === opt.toString();
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setAmountReceived(opt.toString())}
+                            className={`p-2 rounded-xl border text-center transition cursor-pointer shadow-2xs flex flex-col items-center justify-center min-h-[46px] ${
+                              isSelected
+                                ? "bg-[#1b426e] text-white border-[#1b426e]"
+                                : "bg-white border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-800"
+                            }`}
+                          >
+                            <span
+                              className={`text-[10px] font-bold uppercase tracking-wider ${
+                                isSelected
+                                  ? isExact
+                                    ? "text-emerald-300"
+                                    : "text-slate-300"
+                                  : isExact
+                                  ? "text-emerald-600"
+                                  : "text-slate-400"
+                              }`}
+                            >
+                              {isExact ? "Exacto" : "Billete"}
+                            </span>
+                            <span className="font-mono text-xs font-bold leading-tight">
+                              {formatCurrency(opt)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               )}
@@ -2018,12 +2082,32 @@ export default function POSModule({
         </div>
       )}
 
-      {/* ================= 6. CUSTOMER SELECTION MODAL ================= */}
-      {showCustomerModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[85vh]">
-            {/* Modal Header */}
-            <div className="p-4 bg-[#1b426e] text-white flex items-center justify-between shrink-0">
+      {/* ================= 6. CUSTOMER SELECTION SIDE DRAWER ================= */}
+      <div
+        className={`fixed inset-0 z-50 flex justify-end transition-all duration-300 ${
+          showCustomerModal ? "visible pointer-events-auto" : "invisible pointer-events-none"
+        }`}
+      >
+        {/* Backdrop with smooth fade */}
+        <div
+          className={`fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity duration-300 ease-in-out ${
+            showCustomerModal ? "opacity-100" : "opacity-0"
+          }`}
+          onClick={() => {
+            setShowCustomerModal(false);
+            setIsCreatingCustomer(false);
+          }}
+        />
+
+        {/* Slide Drawer with smooth slide transition */}
+        <div
+          className={`relative z-10 bg-white w-full sm:max-w-md h-full shadow-2xl flex flex-col border-l border-slate-200 transform transition-transform duration-300 ease-in-out ${
+            showCustomerModal ? "translate-x-0" : "translate-x-full"
+          }`}
+          onClick={(e) => e.stopPropagation()}
+        >
+            {/* Drawer Header */}
+            <div className="p-4 bg-[#1b426e] text-white flex items-center justify-between shrink-0 shadow-sm">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
                   <User className="w-4 h-4 text-blue-200" />
@@ -2045,75 +2129,77 @@ export default function POSModule({
                   setShowCustomerModal(false);
                   setIsCreatingCustomer(false);
                 }}
-                className="p-1 rounded-lg hover:bg-white/20 text-white cursor-pointer transition"
+                className="p-1.5 rounded-lg hover:bg-white/20 text-white cursor-pointer transition"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Modal Body */}
+            {/* Drawer Body */}
             {isCreatingCustomer ? (
-              <form onSubmit={handleSaveNewCustomer} className="p-4 space-y-3.5 overflow-y-auto">
-                {createCustomerError && (
-                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
-                    <span>{createCustomerError}</span>
-                  </div>
-                )}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Nombre o Razón Social <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    autoFocus
-                    placeholder="Ej. Distribuidora San José / Carlos Díaz"
-                    value={newCustomerForm.name}
-                    onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, name: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    RTN / Identificación
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ej. 08011990123456"
-                    value={newCustomerForm.rtn}
-                    onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, rtn: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono text-slate-800 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
+              <form onSubmit={handleSaveNewCustomer} className="flex-1 p-4 flex flex-col justify-between overflow-y-auto min-h-0">
+                <div className="space-y-3.5">
+                  {createCustomerError && (
+                    <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
+                      <span>{createCustomerError}</span>
+                    </div>
+                  )}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Teléfono
+                      Nombre o Razón Social <span className="text-rose-500">*</span>
                     </label>
                     <input
-                      type="tel"
-                      placeholder="Ej. 9988-7766"
-                      value={newCustomerForm.phone}
-                      onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, phone: e.target.value }))}
+                      type="text"
+                      required
+                      autoFocus
+                      placeholder="Ej. Distribuidora San José / Carlos Díaz"
+                      value={newCustomerForm.name}
+                      onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, name: e.target.value }))}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Correo Electrónico
+                      RTN / Identificación
                     </label>
                     <input
-                      type="email"
-                      placeholder="cliente@ejemplo.com"
-                      value={newCustomerForm.email}
-                      onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, email: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15"
+                      type="text"
+                      placeholder="Ej. 08011990123456"
+                      value={newCustomerForm.rtn}
+                      onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, rtn: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono text-slate-800 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15"
                     />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Teléfono
+                      </label>
+                      <input
+                        type="tel"
+                        placeholder="Ej. 9988-7766"
+                        value={newCustomerForm.phone}
+                        onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, phone: e.target.value }))}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Correo Electrónico
+                      </label>
+                      <input
+                        type="email"
+                        placeholder="cliente@ejemplo.com"
+                        value={newCustomerForm.email}
+                        onChange={(e) => setNewCustomerForm((prev) => ({ ...prev, email: e.target.value }))}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-[#1b426e] focus:ring-2 focus:ring-[#1b426e]/15"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 mt-6 shrink-0">
                   <button
                     type="button"
                     onClick={() => setIsCreatingCustomer(false)}
@@ -2220,7 +2306,7 @@ export default function POSModule({
                 </div>
 
                 {/* Lista de Clientes con Scroll */}
-                <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-[160px] max-h-[300px]">
+                <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-0">
                   {filteredCustomers.length > 0 ? (
                     filteredCustomers.map((c, idx) => {
                       const isSelected = selectedCustomer.id === c.id;
@@ -2324,7 +2410,6 @@ export default function POSModule({
             )}
           </div>
         </div>
-      )}
       {/* ================= 7. REGISTER & CASHIER (SHIFT) MODAL ================= */}
       {showShiftModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
