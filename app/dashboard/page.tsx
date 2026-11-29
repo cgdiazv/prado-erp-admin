@@ -9700,9 +9700,13 @@ ${accountRowsHtml(equity)}
                           {teamLimitReached && (
                             <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
                               Ha alcanzado el límite de usuarios de su plan.{" "}
-                              <a href="/pricing" className="font-bold underline hover:text-amber-900">
+                              <button
+                                type="button"
+                                onClick={() => setShowBillingModal(true)}
+                                className="font-bold underline hover:text-amber-900 cursor-pointer"
+                              >
                                 Actualice su plan
-                              </a>{" "}
+                              </button>{" "}
                               para agregar más miembros a su equipo.
                             </div>
                           )}
@@ -10091,12 +10095,13 @@ ${accountRowsHtml(equity)}
                           </div>
 
                           <div className="mt-4 flex items-center gap-3">
-                            <a
-                              href="/pricing"
+                            <button
+                              type="button"
+                              onClick={() => setShowBillingModal(true)}
                               className="px-4 py-2 rounded-xl bg-[#1b426e] hover:bg-[#143355] text-white font-semibold text-xs cursor-pointer shadow-sm transition"
                             >
                               Cambiar de plan
-                            </a>
+                            </button>
                             <button
                               type="button"
                               onClick={() => {
