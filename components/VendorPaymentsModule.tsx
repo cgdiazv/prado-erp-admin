@@ -93,6 +93,7 @@ interface VendorPaymentsModuleProps {
   onBack: () => void;
   formatCurrency: (val: number, cur?: string) => string;
   companySettings?: any;
+  defaultBankAccountId?: string;
   initialVendorFilter?: string;
   autoOpenCreate?: boolean;
   onAutoOpenCreateConsumed?: () => void;
@@ -102,6 +103,7 @@ export default function VendorPaymentsModule({
   onBack,
   formatCurrency,
   companySettings,
+  defaultBankAccountId,
   initialVendorFilter,
   autoOpenCreate,
   onAutoOpenCreateConsumed,
@@ -208,7 +210,17 @@ export default function VendorPaymentsModule({
       }
 
       if (banksData.success) {
-        setBankAccounts(banksData.data || []);
+        const banksList = banksData.data || [];
+        setBankAccounts(banksList);
+        if (banksList.length > 0) {
+          setSelectedBankAccountId((curr) => {
+            if (curr && banksList.some((b: any) => b.id === curr)) return curr;
+            if (defaultBankAccountId && banksList.some((b: any) => b.id === defaultBankAccountId)) {
+              return defaultBankAccountId;
+            }
+            return banksList[0].id;
+          });
+        }
       }
     } catch (err: any) {
       console.error("Error loading vendor payments data:", err);
@@ -1249,7 +1261,7 @@ export default function VendorPaymentsModule({
                     >
                       {bankAccounts.map((b) => (
                         <option key={b.id} value={b.id}>
-                          {b.name} ({b.accountNumber}) - Saldo: {b.bookBalance.toLocaleString()} {b.currency}
+                          {b.name} ({b.accountNumber}){b.id === defaultBankAccountId ? " ★ Principal" : ""} - Saldo: {b.bookBalance.toLocaleString()} {b.currency}
                         </option>
                       ))}
                       {bankAccounts.length === 0 && (

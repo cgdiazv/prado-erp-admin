@@ -23,6 +23,7 @@ export interface InvoicesModuleProps {
   inventory: InventoryItem[];
   salesReps?: Array<{ id: string; name: string; code?: string }>;
   connectedBanks?: BankAccount[];
+  primaryBankId?: string;
   companySettings: CompanySettings;
   salesSettings: any;
   companyLogo?: string | null;
@@ -139,6 +140,7 @@ export function InvoicesModule({
   inventory,
   salesReps = [],
   connectedBanks = [],
+  primaryBankId,
   companySettings,
   salesSettings,
   companyLogo,
@@ -163,6 +165,12 @@ export function InvoicesModule({
       onRefreshInvoicesRef.current();
     }
   }, []);
+
+  const prioritizedBanks = useMemo(() => {
+    if (!connectedBanks || connectedBanks.length === 0) return [];
+    if (!primaryBankId) return connectedBanks;
+    return [...connectedBanks].sort((a, b) => (a.id === primaryBankId ? -1 : b.id === primaryBankId ? 1 : 0));
+  }, [connectedBanks, primaryBankId]);
   // Resolver la moneda seleccionada en configuración (con fallback a localStorage y USD)
   const { effectiveCurrencySymbol, effectiveCurrencyCode } = useMemo(() => {
     if (defaultCurrencySymbol && defaultCurrencyCode && (defaultCurrencySymbol !== "$" || defaultCurrencyCode !== "USD")) {
@@ -1916,7 +1924,7 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                             Instrucciones de Pago / Cuentas Bancarias
                           </span>
                           <p className="text-slate-600 text-[11px]">
-                            {connectedBanks.map((b) => `${b.name} (${b.currency}): ${b.accountNumber}`).join(" • ")}
+                            {prioritizedBanks.map((b) => `${b.name} (${b.currency}): ${b.accountNumber}${b.id === primaryBankId ? " (Principal)" : ""}`).join(" • ")}
                           </p>
                           <p className="text-slate-500 text-[10px] mt-0.5">
                             Beneficiario: {companySettings.nombreLegal || companySettings.nombre || "Empresa"} {companySettings.taxId ? `• RTN: ${companySettings.taxId}` : ""}
@@ -2170,8 +2178,8 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                         Instrucciones de Pago / Depósito Bancario
                       </span>
                       <p className="text-slate-600 text-[11px]">
-                        {connectedBanks.length > 0 ? (
-                          connectedBanks.map((b) => `${b.name} (${b.currency}): ${b.accountNumber}`).join(" • ")
+                        {prioritizedBanks.length > 0 ? (
+                          prioritizedBanks.map((b) => `${b.name} (${b.currency}): ${b.accountNumber}${b.id === primaryBankId ? " (Principal)" : ""}`).join(" • ")
                         ) : (
                           "Consultar cuentas autorizadas con contabilidad."
                         )}
@@ -3547,8 +3555,8 @@ const formatFiscalMoney = (amount: number | null | undefined, forceShow = false)
                                 Instrucciones de Pago / Depósito Bancario
                               </span>
                               <p className="text-slate-600 text-[11px]">
-                                {connectedBanks.length > 0 ? (
-                                  connectedBanks.map((b) => `${b.name} (${b.currency}): ${b.accountNumber}`).join(" • ")
+                                {prioritizedBanks.length > 0 ? (
+                                  prioritizedBanks.map((b) => `${b.name} (${b.currency}): ${b.accountNumber}${b.id === primaryBankId ? " (Principal)" : ""}`).join(" • ")
                                 ) : (
                                   "Consultar cuentas autorizadas con contabilidad."
                                 )}

@@ -114,6 +114,8 @@ type BankAccount = {
   status: string;
   color: string;
   pendingCount?: number;
+  accountId?: string | null;
+  account?: Account | null;
 };
 
 type BankTransaction = {
@@ -1032,14 +1034,14 @@ export default function AdminDashboard() {
     monedaPrincipal: string;
     multidivisa: string;
     bancoPrincipal: string;
-    transferenciasAch: string;
+    bancoPrincipalId?: string;
+    transferenciasAch?: string;
   }
 
   const [monedasSettings, setMonedasSettings] = useState<MonedasSettingsState>({
     monedaPrincipal: "USD ($) Dólar estadounidense",
     multidivisa: "Activado (USD, HNL)",
     bancoPrincipal: "Ninguno indicado",
-    transferenciasAch: "Habilitadas",
   });
 
   // Cargar de localStorage tras montar para evitar hydration mismatch (el SSR no lo conoce)
@@ -1073,6 +1075,23 @@ export default function AdminDashboard() {
     if (main.includes("EUR") || main.includes("(€)") || main.includes("Euro")) return "EUR";
     return "USD";
   }, [monedasSettings?.monedaPrincipal]);
+
+  const primaryBank = useMemo(() => {
+    if (!connectedBanks || connectedBanks.length === 0) return null;
+    if (monedasSettings?.bancoPrincipalId) {
+      const found = connectedBanks.find((b) => b.id === monedasSettings.bancoPrincipalId);
+      if (found) return found;
+    }
+    if (monedasSettings?.bancoPrincipal) {
+      const clean = monedasSettings.bancoPrincipal.toLowerCase();
+      const found = connectedBanks.find((b) =>
+        clean.includes(b.name.toLowerCase()) ||
+        (b.accountNumber && clean.includes(b.accountNumber.toLowerCase()))
+      );
+      if (found) return found;
+    }
+    return connectedBanks[0];
+  }, [connectedBanks, monedasSettings?.bancoPrincipalId, monedasSettings?.bancoPrincipal]);
 
   const [avanzadasSettings, setAvanzadasSettings] = useState({
     zonaHoraria: "(GMT-06:00) Hora estándar central (Honduras)",
@@ -5434,6 +5453,8 @@ ${accountRowsHtml(equity)}
             <AccountingBooksModule
               accounts={accounts}
               defaultCurrencyCode={defaultCurrencyCode}
+              primaryBankAccountId={primaryBank?.accountId || primaryBank?.account?.id}
+              primaryBankCode={primaryBank?.account?.code}
               onRefreshAccounts={async () => {
                 const res = await fetch("/api/accounts").then((r) => r.json());
                 if (res.success) setAccounts(res.data || []);
@@ -5572,6 +5593,7 @@ ${accountRowsHtml(equity)}
                 {/* Individual Bank Cards */}
                 {connectedBanks.map((bank) => {
                   const isSelected = selectedBankId === bank.id;
+                  const isPrimary = primaryBank?.id === bank.id;
                   const pending = bankTransactions.filter(
                     (t) => (t.bankAccountId === bank.id || (t as unknown as { bankId?: string }).bankId === bank.id) && t.status === "porRevisar"
                   ).length;
@@ -5591,6 +5613,11 @@ ${accountRowsHtml(equity)}
                             style={{ backgroundColor: bank.color }}
                           ></span>
                           <span className="font-bold text-xs text-slate-900 truncate max-w-[120px]">{bank.name}</span>
+                          {isPrimary && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#1b426e]/10 text-[#1b426e] border border-[#1b426e]/20 shrink-0">
+                              Principal
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-1">
                           <span className="text-[10px] font-mono text-slate-500 font-semibold">{bank.accountNumber}</span>
@@ -6513,6 +6540,7 @@ ${accountRowsHtml(equity)}
               onBack={() => setCurrentView("proveedores")}
               formatCurrency={formatCurrency}
               companySettings={companySettings}
+              defaultBankAccountId={primaryBank?.id}
               initialVendorFilter={selectedPaymentVendor || pagarProveedorVendorFilter || ""}
               autoOpenCreate={currentView === "pagar-proveedor" || vendorPaymentsAutoOpenCreate}
               onAutoOpenCreateConsumed={() => setVendorPaymentsAutoOpenCreate(false)}
@@ -9375,41 +9403,59 @@ ${accountRowsHtml(equity)}
                             </div>
                             <div className="py-3 flex items-center justify-between gap-4">
                               <span className="w-80 font-semibold text-slate-800 shrink-0 text-left">Banco de operaciones principal</span>
-                              <span className="flex-1 text-slate-700 text-left">{monedasSettings.bancoPrincipal}</span>
+                              <div className="flex-1 text-left flex items-center gap-2 flex-wrap">
+                                {primaryBank ? (
+                                  <>
+                                    <span className="text-slate-900 font-semibold">{primaryBank.name}</span>
+                                    <span className="text-slate-500 font-mono text-xs">{primaryBank.accountNumber}</span>
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">{primaryBank.currency}</span>
+                                    {primaryBank.account?.code && (
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                        Cta. {primaryBank.account.code}
+                                      </span>
+                                    )}
+                                  </>
+                                ) : (
+                                  <span className="text-slate-500 italic text-xs">{monedasSettings.bancoPrincipal || "Ninguno indicado"}</span>
+                                )}
+                              </div>
                               <button
                                 type="button"
                                 onClick={() => {
-                                  const bankOptions =
-                                    connectedBanks.length > 0
-                                      ? connectedBanks.map((b) => `${b.name} (${b.accountNumber}) ${b.currency}`)
-                                      : ["Ninguna cuenta bancaria conectada"];
+                                  if (connectedBanks.length === 0) {
+                                    alert("No hay cuentas bancarias registradas. Agrega una cuenta en Banca y Conciliación primero.");
+                                    return;
+                                  }
+                                  const bankOptions = connectedBanks.map((b) => {
+                                    const glCode = b.account?.code ? ` [Cta. ${b.account.code}]` : "";
+                                    return `${b.name} (${b.accountNumber})${glCode} - ${b.currency}`;
+                                  });
+                                  const currentOption = bankOptions.find((opt) => {
+                                    if (primaryBank) {
+                                      return opt.includes(primaryBank.name) && opt.includes(primaryBank.accountNumber);
+                                    }
+                                    return false;
+                                  }) || bankOptions[0];
+
                                   setParamEditModal({
                                     title: "Banco Operativo",
                                     label: "Banco de operaciones principal",
-                                    value: monedasSettings.bancoPrincipal,
+                                    value: currentOption,
                                     options: bankOptions,
-                                    onSave: (val) => setMonedasSettings((prev) => ({ ...prev, bancoPrincipal: val })),
+                                    onSave: (val) => {
+                                      const chosen = connectedBanks.find((b) => val.includes(b.name) && val.includes(b.accountNumber));
+                                      if (chosen) {
+                                        setMonedasSettings((prev) => ({
+                                          ...prev,
+                                          bancoPrincipal: `${chosen.name} (${chosen.accountNumber}) ${chosen.currency}`,
+                                          bancoPrincipalId: chosen.id,
+                                        }));
+                                      } else {
+                                        setMonedasSettings((prev) => ({ ...prev, bancoPrincipal: val }));
+                                      }
+                                    },
                                   });
                                 }}
-                                className="text-[#1b426e] font-semibold hover:underline cursor-pointer shrink-0"
-                              >
-                                Editar
-                              </button>
-                            </div>
-                            <div className="py-3 flex items-center justify-between gap-4">
-                              <span className="w-80 font-semibold text-slate-800 shrink-0 text-left">Transferencias ACH Interbancarias</span>
-                              <span className="flex-1 text-emerald-700 font-semibold text-left">{monedasSettings.transferenciasAch}</span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setParamEditModal({
-                                    title: "Transferencias ACH",
-                                    label: "Transferencias ACH Interbancarias",
-                                    value: monedasSettings.transferenciasAch,
-                                    options: ["Habilitadas", "Deshabilitadas"],
-                                    onSave: (val) => setMonedasSettings((prev) => ({ ...prev, transferenciasAch: val })),
-                                  })
-                                }
                                 className="text-[#1b426e] font-semibold hover:underline cursor-pointer shrink-0"
                               >
                                 Editar
@@ -11218,7 +11264,7 @@ ${accountRowsHtml(equity)}
                         <label className="block text-xs font-semibold text-slate-700 mb-1.5">{paramEditModal.label}</label>
                         {paramEditModal.options && paramEditModal.options.length > 0 ? (
                           <select
-                            value={paramEditModal.value}
+                            value={paramEditModal.options.includes(paramEditModal.value) ? paramEditModal.value : paramEditModal.options[0]}
                             onChange={(e) => setParamEditModal((prev) => (prev ? { ...prev, value: e.target.value } : null))}
                             className="w-full px-3.5 py-2 text-xs rounded-xl bg-slate-50 border border-slate-300 text-slate-900 focus:outline-none focus:border-[#1b426e] focus:ring-1 focus:ring-[#1b426e]"
                           >
@@ -11249,7 +11295,11 @@ ${accountRowsHtml(equity)}
                         <button
                           type="button"
                           onClick={() => {
-                            paramEditModal.onSave(paramEditModal.value);
+                            const valToSave =
+                              paramEditModal.options && paramEditModal.options.length > 0 && !paramEditModal.options.includes(paramEditModal.value)
+                                ? paramEditModal.options[0]
+                                : paramEditModal.value;
+                            paramEditModal.onSave(valToSave);
                             setParamEditModal(null);
                           }}
                           className="px-5 py-2 rounded-xl bg-[#1b426e] hover:bg-[#143355] text-white text-xs font-semibold cursor-pointer shadow-md shadow-[#1b426e]/20"
@@ -12257,6 +12307,7 @@ ${accountRowsHtml(equity)}
               inventory={inventory}
               salesReps={salesReps}
               connectedBanks={connectedBanks}
+              primaryBankId={primaryBank?.id}
               companySettings={companySettings}
               salesSettings={salesSettings}
               companyLogo={companyLogo}

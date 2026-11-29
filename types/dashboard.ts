@@ -84,6 +84,8 @@ export type BankAccount = {
   status: string;
   color: string;
   pendingCount?: number;
+  accountId?: string | null;
+  account?: any | null;
 };
 
 export type BankTransaction = {

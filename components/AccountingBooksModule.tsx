@@ -39,6 +39,8 @@ interface JournalEntry {
 interface AccountingBooksProps {
   accounts: Account[];
   defaultCurrencyCode?: string;
+  primaryBankAccountId?: string;
+  primaryBankCode?: string;
   onRefreshAccounts: () => Promise<void>;
   onOpenNewAccount: () => void;
   onOpenEditAccount: (acc: Account) => void;
@@ -49,6 +51,8 @@ interface AccountingBooksProps {
 export default function AccountingBooksModule({
   accounts,
   defaultCurrencyCode = "USD",
+  primaryBankAccountId,
+  primaryBankCode,
   onRefreshAccounts,
   onOpenNewAccount,
   onOpenEditAccount,
@@ -323,10 +327,25 @@ export default function AccountingBooksModule({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredAccounts.map((acc) => (
+                  {filteredAccounts.map((acc) => {
+                    const isPrimary = Boolean(
+                      (primaryBankAccountId && acc.id === primaryBankAccountId) ||
+                      (primaryBankCode && acc.code === primaryBankCode)
+                    );
+                    return (
                     <tr key={acc.id} className="hover:bg-slate-50/60 transition">
                       <td className="py-3 px-4 font-mono font-bold text-slate-800">{acc.code}</td>
-                      <td className="py-3 px-4 font-semibold text-slate-900">{acc.name}</td>
+                      <td className="py-3 px-4 font-semibold text-slate-900">
+                        <div className="flex items-center gap-2">
+                          <span>{acc.name}</span>
+                          {isPrimary && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1b426e]/10 text-[#1b426e] border border-[#1b426e]/20">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#1b426e]"></span>
+                              Banco Operativo
+                            </span>
+                          )}
+                        </div>
+                      </td>
                       <td className="py-3 px-4">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
@@ -369,7 +388,8 @@ export default function AccountingBooksModule({
                         </button>
                       </td>
                     </tr>
-                  ))}
+                  );
+                })}
                   {filteredAccounts.length === 0 && (
                     <tr>
                       <td colSpan={7} className="py-8 text-center text-slate-400">
